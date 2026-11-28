@@ -1,0 +1,77 @@
+---
+import Base from '../../layouts/Base.astro';
+import Breadcrumbs from '../../components/Breadcrumbs.astro';
+import Icon from '../../components/Icon.astro';
+import { u } from '../../lib/urls';
+---
+
+<Base title="سفارش شما ثبت شد | نیوورا" description="جزئیات سفارش ثبت‌شده در نیوورا" noindex>
+  <div class="container">
+    <Breadcrumbs items={[{ label: 'تسویه حساب' }, { label: 'نتیجه سفارش' }]} />
+
+    <div class="success-wrap" id="success-root">
+      <div class="skeleton" style="height: 420px; border-radius: var(--r-xl);"></div>
+    </div>
+  </div>
+</Base>
+
+<script>
+  import { findOrder, statusLabelFa, toast } from '../../lib/store';
+  const fa = (s: string | number) => String(s).replace(/[0-9]/g, (d) => '۰۱۲۳۴۵۶۷۸۹'[Number(d)]);
+  const fmt = (n: number) => fa(n.toLocaleString('en-US').replace(/,/g, '٬'));
+  const BASE = JSON.parse(document.getElementById('nivora-base')?.textContent ?? '""');
+
+  const root = document.getElementById('success-root') as HTMLElement;
+  const code = new URLSearchParams(window.location.search).get('code') ?? '';
+  const order = code ? findOrder(code) : null;
+
+  if (!order) {
+    root.innerHTML = `
+      <div class="success-card">
+        <div class="success-icon" style="background: var(--error-soft); color: var(--error);">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="m15 9-6 6m0-6 6 6"/></svg>
+        </div>
+        <h1>سفارشی یافت نشد</h1>
+        <p class="succ-sub">کد سفارش معتبر نیست یا این سفارش از این مرورگر ثبت نشده است.</p>
+        <div class="succ-actions">
+          <a class="btn btn-primary" href="${BASE}/order-tracking/">پیگیری سفارش</a>
+          <a class="btn btn-outline" href="${BASE}/shop/">فروشگاه</a>
+        </div>
+      </div>`;
+  } else {
+    const dateFa = new Intl.DateTimeFormat('fa-IR-u-ca-persian', { year: 'numeric', month: 'long', day: 'numeric', hour: '2-digit', minute: '2-digit' }).format(new Date(order.createdAt));
+    root.innerHTML = `
+      <div class="success-card">
+        <div class="success-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><path d="m9 11 3 3L22 4"/></svg>
+        </div>
+        <h1>سفارش شما با موفقیت ثبت شد</h1>
+        <p class="succ-sub">از خرید شما سپاسگزاریم؛ جزئیات سفارش برای پیگیری ذخیره شده است.</p>
+        <div class="order-code" id="succ-code">${order.code}</div>
+        <div class="succ-details">
+          <div class="sd-row"><span>شماره پیگیری پستی</span><b style="direction:ltr;">${(order as any).trackingCode ?? ''}</b></div>
+          <div class="sd-row"><span>تاریخ ثبت</span><b>${dateFa}</b></div>
+          <div class="sd-row"><span>وضعیت</span><b><span class="badge badge-ok">${statusLabelFa(order.status)}</span></b></div>
+          <div class="sd-row"><span>مشتری</span><b>${order.customer.firstName} ${order.customer.lastName} — ${fa(order.customer.phone)}</b></div>
+          <div class="sd-row"><span>آدرس تحویل</span><b style="text-align:left;">${order.address.province}، ${order.address.city} — ${order.address.line}</b></div>
+          <div class="sd-row"><span>روش ارسال</span><b>${order.shipping.methodName} (${order.shipping.eta})</b></div>
+          <div class="sd-row"><span>روش پرداخت</span><b>${order.payment.methodName}</b></div>
+          <div class="sd-row"><span>اقلام سفارش</span><b>${order.items.map((i) => `${i.name} × ${fa(i.qty)}`).join('، ')}</b></div>
+          ${order.itemsDiscount ? `<div class="sd-row"><span>تخفیف محصولات</span><b>${fmt(order.itemsDiscount)} تومان</b></div>` : ''}
+          ${order.couponCode ? `<div class="sd-row"><span>کد تخفیف</span><b>${order.couponCode} (${fmt(order.couponDiscount)} تومان)</b></div>` : ''}
+          <div class="sd-row"><span>هزینه ارسال</span><b>${order.shippingPrice === 0 ? 'رایگان' : fmt(order.shippingPrice) + ' تومان'}</b></div>
+          ${order.packagingPrice ? `<div class="sd-row"><span>بسته‌بندی هدیه</span><b>${fmt(order.packagingPrice)} تومان</b></div>` : ''}
+          <div class="sd-row" style="font-size:var(--fs-body);"><span>مبلغ پرداخت شده</span><b style="color:var(--primary); font-size:1.15rem;">${fmt(order.total)} تومان</b></div>
+        </div>
+        <div class="succ-actions">
+          <button class="btn btn-outline" id="copy-code"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" width="18" height="18"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M4 16V6a2 2 0 0 1 2-2h10"/></svg> کپی شماره سفارش</button>
+          <a class="btn btn-primary" href="${BASE}/order-tracking/">پیگیری سفارش</a>
+          <a class="btn btn-light" href="${BASE}/profile/orders/">سفارش‌های من</a>
+        </div>
+      </div>`;
+    document.getElementById('copy-code')?.addEventListener('click', async () => {
+      await navigator.clipboard.writeText(order.code);
+      toast('شماره سفارش کپی شد', 'info');
+    });
+  }
+</script>

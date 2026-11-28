@@ -1,0 +1,91 @@
+---
+import Base from '../layouts/Base.astro';
+import Breadcrumbs from '../components/Breadcrumbs.astro';
+import Icon from '../components/Icon.astro';
+import { u } from '../lib/urls';
+---
+
+<Base title="پیگیری سفارش | نیوورا" description="پیگیری وضعیت سفارش با شماره سفارش نیوورا" noindex>
+  <div class="container">
+    <Breadcrumbs items={[{ label: 'پیگیری سفارش' }]} />
+
+    <div class="page-hero">
+      <span class="ph-kicker">وضعیت سفارش شما</span>
+      <h1>پیگیری سفارش</h1>
+      <p>شماره سفارش خود را وارد کنید (مثلاً NIV-2611-12345) تا وضعیت لحظه‌ای سفارش را ببینید.</p>
+    </div>
+
+    <div class="panel-card" style="max-width: 720px; margin-top: var(--sp-6);">
+      <div class="track-form">
+        <input class="input" id="track-code" placeholder="NIV-2611-12345" style="direction:ltr;" />
+        <button class="btn btn-primary" id="track-submit">ارسال</button>
+      </div>
+      <span class="field-error" id="track-err"></span>
+      <div class="track-result" id="track-result"></div>
+    </div>
+  </div>
+</Base>
+
+<script>
+  import { findOrder, statusLabelFa } from '../lib/store';
+  const fa = (s: string | number) => String(s).replace(/[0-9]/g, (d) => '۰۱۲۳۴۵۶۷۸۹'[Number(d)]);
+  const fmt = (n: number) => fa(n.toLocaleString('en-US').replace(/,/g, '٬'));
+  const BASE = JSON.parse(document.getElementById('nivora-base')?.textContent ?? '""');
+
+  document.getElementById('track-submit')?.addEventListener('click', () => {
+    const input = document.getElementById('track-code') as HTMLInputElement;
+    const err = document.getElementById('track-err') as HTMLElement;
+    const result = document.getElementById('track-result') as HTMLElement;
+    const code = input.value.trim();
+    err.textContent = '';
+    result.innerHTML = '';
+    if (!code) { err.textContent = 'شماره سفارش را وارد کنید.'; return; }
+    const order = findOrder(code);
+    if (!order) {
+      err.textContent = 'سفارشی با این شماره در این مرورگر یافت نشد.';
+      return;
+    }
+
+    const stepIdx: Record<string, number> = { submitted: 1, processing: 2, shipped: 3, delivered: 4, canceled: 0 };
+    const current = stepIdx[order.status] ?? 1;
+    const steps = [
+      { title: 'سفارش ثبت شد', desc: `تاریخ ثبت: ${new Intl.DateTimeFormat('fa-IR-u-ca-persian', { year: 'numeric', month: 'long', day: 'numeric' }).format(new Date(order.createdAt))}` },
+      { title: 'در حال پردازش', desc: 'آماده‌سازی و بسته‌بندی کالاها' },
+      { title: 'تحویل به شرکت حمل', desc: `${order.shipping.methodName} — کد رهگیری: ${(order as any).trackingCode ?? '—'}` },
+      { title: 'تحویل به شما', desc: `${order.address.province}، ${order.address.city}` },
+    ];
+
+    result.innerHTML = `
+      <div class="order-card">
+        <div class="oc-head">
+          <span class="oc-code">${order.code}</span>
+          <span class="badge badge-soft">${statusLabelFa(order.status)}</span>
+        </div>
+        <div style="margin-top: 10px; font-size: var(--fs-small); color: var(--ink-2);">
+          ${order.items.map((i) => `${i.name} × ${fa(i.qty)}`).join('، ')}
+        </div>
+        <div class="oc-foot" style="margin-top: 10px;">
+          <span class="oc-total">مبلغ سفارش: <b>${fmt(order.total)} تومان</b></span>
+          <span class="oc-date">${order.payment.methodName}</span>
+        </div>
+      </div>
+      <div class="timeline">
+        ${steps
+          .map(
+            (s, i) => `
+          <div class="tl-step ${i < current ? 'is-done' : ''}">
+            <span class="tl-dot"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m5 12.5 4.5 4.5L19 7"/></svg></span>
+            <div class="tl-body"><b>${s.title}</b><span>${s.desc}</span></div>
+          </div>`,
+          )
+          .join('')}
+      </div>
+      <div class="succ-actions" style="justify-content: flex-start; margin-top: var(--sp-5);">
+        <a class="btn btn-outline btn-sm" href="${BASE}/profile/orders/">سفارش‌های من</a>
+      </div>`;
+  });
+
+  document.getElementById('track-code')?.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') (document.getElementById('track-submit') as HTMLElement).click();
+  });
+</script>

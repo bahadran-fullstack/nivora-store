@@ -1,0 +1,576 @@
+---
+import Base from '../layouts/Base.astro';
+import Breadcrumbs from '../components/Breadcrumbs.astro';
+import Icon from '../components/Icon.astro';
+import { u } from '../lib/urls';
+import { shippingMethods, paymentMethods } from '../data/commerce';
+
+const provinces = [
+  'آذربایجان شرقی', 'آذربایجان غربی', 'اردبیل', 'اصفهان', 'البرز', 'ایلام', 'بوشهر', 'تهران',
+  'چهارمحال و بختیاری', 'خراسان جنوبی', 'خراسان رضوی', 'خراسان شمالی', 'خوزستان', 'زنجان', 'سمنان',
+  'سیستان و بلوچستان', 'فارس', 'قزوین', 'قم', 'کردستان', 'کرمان', 'کرمانشاه', 'کهگیلویه و بویراحمد',
+  'گلستان', 'گیلان', 'لرستان', 'مازندران', 'مرکزی', 'هرمزگان', 'همدان', 'یزد',
+];
+---
+
+<Base title="تسویه حساب | نیوورا" description="تکمیل فرآیند خرید از فروشگاه نیوورا" noindex>
+  <div class="container">
+    <Breadcrumbs items={[{ label: 'سبد خرید', href: '/cart/' }, { label: 'تسویه حساب' }]} />
+
+    <!-- Steps -->
+    <div class="checkout-steps" aria-label="مراحل خرید">
+      {['اطلاعات مشتری', 'آدرس تحویل', 'روش ارسال', 'بررسی و پرداخت'].map((label, i) => (
+        <>
+          <div class="step-item" data-step-dot={i + 1}>
+            <span class="st-dot">{i + 1 > 0 ? '' : ''}<span data-dot-num>{i + 1}</span></span>
+            <span class="st-label">{label}</span>
+          </div>
+          {i < 3 && <span class="step-sep" data-step-sep={i + 1}></span>}
+        </>
+      ))}
+    </div>
+
+    <div class="cart-layout">
+      <div>
+        <!-- Step 1: customer -->
+        <section class="checkout-panel step-block is-active" data-step="1">
+          <h2><Icon name="user" /> اطلاعات مشتری</h2>
+          <div class="form-grid form-grid-2">
+            <div class="field">
+              <label for="co-first">نام <span class="req">*</span></label>
+              <input class="input" id="co-first" autocomplete="given-name" />
+              <span class="field-error" data-err="co-first"></span>
+            </div>
+            <div class="field">
+              <label for="co-last">نام خانوادگی <span class="req">*</span></label>
+              <input class="input" id="co-last" autocomplete="family-name" />
+              <span class="field-error" data-err="co-last"></span>
+            </div>
+            <div class="field">
+              <label for="co-phone">شماره موبایل <span class="req">*</span></label>
+              <input class="input input-ltr" id="co-phone" inputmode="tel" placeholder="09xxxxxxxxx" />
+              <span class="field-error" data-err="co-phone"></span>
+            </div>
+            <div class="field">
+              <label for="co-email">ایمیل (اختیاری)</label>
+              <input class="input input-ltr" id="co-email" inputmode="email" placeholder="you@example.com" />
+              <span class="field-error" data-err="co-email"></span>
+            </div>
+          </div>
+          <div class="co-nav">
+            <a class="btn btn-ghost" href={u('/cart/')}><Icon name="chev-right" /> بازگشت به سبد</a>
+            <button class="btn btn-primary" data-goto="2">ادامه به آدرس تحویل</button>
+          </div>
+        </section>
+
+        <!-- Step 2: address -->
+        <section class="checkout-panel step-block" data-step="2">
+          <h2><Icon name="pin" /> آدرس تحویل سفارش</h2>
+          <div id="saved-addresses"></div>
+          <div class="form-grid form-grid-2">
+            <div class="field">
+              <label for="addr-province">استان <span class="req">*</span></label>
+              <select class="select" id="addr-province">
+                <option value="">انتخاب استان…</option>
+                {provinces.map((p) => <option value={p}>{p}</option>)}
+              </select>
+              <span class="field-error" data-err="addr-province"></span>
+            </div>
+            <div class="field">
+              <label for="addr-city">شهر <span class="req">*</span></label>
+              <input class="input" id="addr-city" placeholder="مثلاً تهران" />
+              <span class="field-error" data-err="addr-city"></span>
+            </div>
+            <div class="field">
+              <label for="addr-postal">کد پستی <span class="req">*</span></label>
+              <input class="input input-ltr" id="addr-postal" inputmode="numeric" maxlength="10" placeholder="۱۰ رقم" />
+              <span class="field-error" data-err="addr-postal"></span>
+            </div>
+            <div class="field">
+              <label for="addr-line">آدرس کامل <span class="req">*</span></label>
+              <input class="input" id="addr-line" placeholder="خیابان، کوچه، پلاک، واحد" />
+              <span class="field-error" data-err="addr-line"></span>
+            </div>
+            <div class="field" style="grid-column: 1 / -1;">
+              <label for="addr-notes">توضیحات سفارش (اختیاری)</label>
+              <textarea class="textarea" id="addr-notes" style="min-height:80px;" placeholder="مثلاً تحویل بعد از ساعت ۱۷"></textarea>
+            </div>
+          </div>
+          <label class="checkbox-row" style="margin-top: var(--sp-4);">
+            <input type="checkbox" id="save-address" checked />
+            ذخیره این آدرس برای سفارش‌های بعدی
+          </label>
+          <div class="co-nav">
+            <button class="btn btn-ghost" data-goto="1"><Icon name="chev-right" /> مرحله قبل</button>
+            <button class="btn btn-primary" data-goto="3">ادامه به روش ارسال</button>
+          </div>
+        </section>
+
+        <!-- Step 3: shipping -->
+        <section class="checkout-panel step-block" data-step="3">
+          <h2><Icon name="truck" /> روش ارسال</h2>
+          <div class="ship-options" id="ship-options">
+            {shippingMethods.map((m, i) => (
+              <label class={`ship-option ${i === 0 ? 'is-active' : ''}`} data-ship={m.id}>
+                <input type="radio" name="ship" value={m.id} {...(i === 0 ? { checked: true } : {})} />
+                <span class="so-ico"><Icon name={m.icon === 'post' ? 'box' : m.icon === 'tippax' ? 'truck' : m.icon === 'express' ? 'clock' : 'pin'} /></span>
+                <span class="so-main"><b>{m.name}</b><span>{m.eta}</span></span>
+                <span class="so-price" data-ship-price={m.id}>{m.price.toLocaleString('fa-IR')} تومان</span>
+              </label>
+            ))}
+          </div>
+
+          <div class="coupon-applied" style="background: var(--primary-softer); color: var(--primary-deep); margin-top: var(--sp-4); cursor:pointer;" id="gift-packaging">
+            <Icon name="gift" />
+            <span>بسته‌بندی هدیه نیوورا (جعبه اختصاصی + کارت تبریک) — ۲۹٬۰۰۰ تومان</span>
+            <input type="checkbox" id="gift-packaging-check" style="margin-inline-start:auto; width:18px; height:18px; accent-color: var(--primary);" />
+          </div>
+
+          <div class="co-nav">
+            <button class="btn btn-ghost" data-goto="2"><Icon name="chev-right" /> مرحله قبل</button>
+            <button class="btn btn-primary" data-goto="4">ادامه به بررسی نهایی</button>
+          </div>
+        </section>
+
+        <!-- Step 4: review & pay -->
+        <section class="checkout-panel step-block" data-step="4">
+          <h2><Icon name="check" /> بررسی و پرداخت</h2>
+          <div class="review-grid">
+            <div class="review-card">
+              <div class="rc-title">اطلاعات مشتری <button data-goto="1">ویرایش</button></div>
+              <p id="rv-customer"></p>
+            </div>
+            <div class="review-card">
+              <div class="rc-title">آدرس تحویل <button data-goto="2">ویرایش</button></div>
+              <p id="rv-address"></p>
+            </div>
+            <div class="review-card">
+              <div class="rc-title">روش ارسال <button data-goto="3">ویرایش</button></div>
+              <p id="rv-shipping"></p>
+            </div>
+            <div class="review-card">
+              <div class="rc-title">اقلام سفارش</div>
+              <p id="rv-items"></p>
+            </div>
+          </div>
+
+          <div style="margin-top: var(--sp-5);">
+            <div class="fp-label" style="margin-bottom: var(--sp-3);">روش پرداخت</div>
+            <div class="pay-options" id="pay-options">
+              {paymentMethods.map((m, i) => (
+                <label class={`pay-option ${i === 0 ? 'is-active' : ''}`} data-pay={m.id}>
+                  <span class="po-ico"><Icon name={m.icon === 'card' ? 'card' : m.icon === 'transfer' ? 'transfer' : 'cash'} /></span>
+                  <b>{m.name}</b>
+                  <span>{m.desc}</span>
+                </label>
+              ))}
+            </div>
+          </div>
+
+          <div class="co-nav">
+            <button class="btn btn-ghost" data-goto="3"><Icon name="chev-right" /> مرحله قبل</button>
+            <button class="btn btn-accent btn-lg" id="submit-order">ثبت و پرداخت سفارش</button>
+          </div>
+        </section>
+
+        <!-- Empty guard -->
+        <section class="checkout-panel" id="co-empty" style="display:none;">
+          <div class="empty-state">
+            <span class="es-icon"><Icon name="cart" /></span>
+            <h3>سبد خرید شما خالی است</h3>
+            <p>برای تکمیل خرید، ابتدا محصولی به سبد اضافه کنید.</p>
+            <a class="btn btn-primary" href={u('/shop/')}>دیدن لیست محصولات</a>
+          </div>
+        </section>
+      </div>
+
+      <!-- Summary sidebar -->
+      <aside class="cart-summary checkout-summary-side" id="co-summary">
+        <h3>سفارش شما</h3>
+        <div class="co-items-mini" id="co-items"></div>
+        <div id="co-sum-rows" style="display:flex; flex-direction:column; gap:10px;"></div>
+      </aside>
+    </div>
+  </div>
+
+  <!-- Gateway modal -->
+  <div class="modal-root" id="gateway-modal">
+    <div class="md-backdrop"></div>
+    <div class="md-panel gateway">
+      <div class="gw-head">
+        <div>
+          <div class="gw-title">درگاه پرداخت اینترنتی نیوورا</div>
+          <div class="gw-sub">انتقال امن با پروتکل SSL</div>
+        </div>
+        <Icon name="shield" />
+      </div>
+      <div class="gw-body" id="gw-body">
+        <div class="gw-amount">
+          <span>مبلغ قابل پرداخت</span>
+          <b id="gw-amount-value">۰ تومان</b>
+        </div>
+        <div class="gw-card-visual">
+          <div class="gcv-top"><span>کارت بانکی خود را وارد کنید</span><span class="gcv-chip"></span></div>
+          <div class="gw-card-num" id="gw-card-preview">•••• •••• •••• ••••</div>
+          <div class="gw-card-row"><span id="gw-card-name">CARD HOLDER</span><span id="gw-card-exp">MM/YY</span></div>
+        </div>
+        <div class="gw-fields">
+          <div class="field" style="grid-column:1/-1;">
+            <label for="gw-card">شماره کارت ۱۶ رقمی</label>
+            <input class="input" id="gw-card" inputmode="numeric" maxlength="19" placeholder="#### #### #### ####" />
+            <span class="field-error" id="gw-card-err"></span>
+          </div>
+          <div class="gw-cvv-row">
+            <div class="field">
+              <label for="gw-cvv">CVV2</label>
+              <input class="input" id="gw-cvv" inputmode="numeric" maxlength="4" placeholder="***" />
+              <span class="field-error" id="gw-cvv-err"></span>
+            </div>
+            <div class="field">
+              <label for="gw-exp">تاریخ انقضا</label>
+              <input class="input" id="gw-exp" maxlength="5" placeholder="MM/YY" />
+              <span class="field-error" id="gw-exp-err"></span>
+            </div>
+          </div>
+        </div>
+        <button class="btn btn-primary btn-lg btn-block" id="gw-pay" style="margin-top: var(--sp-5);">
+          <Icon name="card" /> پرداخت
+        </button>
+        <div class="gw-secure">
+          <Icon name="shield" /> این اتصال با استاندارد امنیتی PCI-DSS محافظت می‌شود
+        </div>
+      </div>
+      <div class="gw-body gw-processing" id="gw-processing" style="display:none;">
+        <span class="spinner spinner-ink"></span>
+        <p>در حال انتقال به درگاه پرداخت و احراز تراکنش…</p>
+      </div>
+    </div>
+  </div>
+</Base>
+
+<script>
+  import {
+    getCart, cartSubtotal, cartOldSubtotal, updateCartQty, removeFromCart,
+    getAppliedCoupon, clearCoupon, clearCart, saveOrder, saveAddress, getAddresses, getUser,
+    newOrderCode, newTrackingCode, toast, bumpCouponUse,
+  } from '../lib/store';
+  import { couponDiscountOf, validateCoupon, validatePhone, toEnDigits } from '../lib/coupon-engine';
+  import { shippingMethods, paymentMethods, FREE_SHIPPING_THRESHOLD, PACKAGING_PRICE } from '../data/commerce';
+  import type { Order, CartItem, ShippingMethod } from '../lib/store';
+
+  const fa = (s: string | number) => String(s).replace(/[0-9]/g, (d) => '۰۱۲۳۴۵۶۷۸۹'[Number(d)]);
+  const fmt = (n: number) => fa(n.toLocaleString('en-US').replace(/,/g, '٬'));
+  const BASE = JSON.parse(document.getElementById('nivora-base')?.textContent ?? '""');
+
+  /* ---------- state ---------- */
+  let step = 1;
+  let selectedShip: ShippingMethod = shippingMethods[0];
+  let selectedPay = paymentMethods[0].id;
+  let coupon = getAppliedCoupon();
+
+  const cart: CartItem[] = getCart();
+
+  if (!cart.length) {
+    document.querySelectorAll('.step-block').forEach((el) => ((el as HTMLElement).style.display = 'none'));
+    (document.getElementById('co-empty') as HTMLElement).style.display = '';
+    (document.getElementById('co-summary') as HTMLElement).style.display = 'none';
+    (document.querySelector('.checkout-steps') as HTMLElement).style.display = 'none';
+  }
+
+  /* ---------- prefill user ---------- */
+  const user = getUser();
+  if (user) {
+    (document.getElementById('co-first') as HTMLInputElement).value = user.firstName;
+    (document.getElementById('co-last') as HTMLInputElement).value = user.lastName;
+    (document.getElementById('co-phone') as HTMLInputElement).value = user.phone;
+    if (user.email) (document.getElementById('co-email') as HTMLInputElement).value = user.email;
+  }
+  const saved = getAddresses();
+  if (saved.length) {
+    const box = document.getElementById('saved-addresses') as HTMLElement;
+    const a = saved.find((x) => x.isDefault) ?? saved[0];
+    box.innerHTML = `<div class="coupon-applied" style="margin-bottom: var(--sp-4);">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="16" height="16"><path d="m5 12.5 4.5 4.5L19 7"/></svg>
+      آدرس ذخیره‌شده شما بارگذاری شد: ${a.province} / ${a.city} — ${a.line}
+    </div>`;
+    (document.getElementById('addr-province') as HTMLSelectElement).value = a.province;
+    (document.getElementById('addr-city') as HTMLInputElement).value = a.city;
+    (document.getElementById('addr-postal') as HTMLInputElement).value = a.postal ?? '';
+    (document.getElementById('addr-line') as HTMLInputElement).value = a.line;
+  }
+
+  /* ---------- steps ---------- */
+  const setErr = (id: string, msg: string) => {
+    const el = document.querySelector(`[data-err="${id}"]`) as HTMLElement | null;
+    const input = document.getElementById(id) as HTMLElement | null;
+    if (el) el.textContent = msg;
+    if (input) input.classList.toggle('is-invalid', Boolean(msg));
+    return !msg;
+  };
+
+  function goStep(n: number): boolean {
+    if (n === 2 && step === 1 && !validateCustomer()) return false;
+    if (n === 3 && step === 2 && !validateAddress()) return false;
+    if (n > step) step = n; else step = n;
+    document.querySelectorAll('[data-step]').forEach((el) => el.classList.toggle('is-active', Number((el as HTMLElement).dataset.step) === step));
+    document.querySelectorAll('[data-step-dot]').forEach((el) => {
+      const num = Number((el as HTMLElement).dataset.stepDot);
+      el.classList.toggle('is-current', num === step);
+      el.classList.toggle('is-done', num < step);
+      const dotEl = el.querySelector('[data-dot-num]') as HTMLElement | null;
+      if (dotEl) dotEl.textContent = num < step ? '✓' : String(num);
+    });
+    document.querySelectorAll('[data-step-sep]').forEach((el) => el.classList.toggle('is-done', Number((el as HTMLElement).dataset.stepSep) < step));
+    if (step === 4) fillReview();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+    return true;
+  }
+
+  document.querySelectorAll('[data-goto]').forEach((btn) =>
+    btn.addEventListener('click', () => goStep(Number((btn as HTMLElement).dataset.goto))),
+  );
+
+  function validateCustomer(): boolean {
+    let ok = true;
+    const first = (document.getElementById('co-first') as HTMLInputElement).value.trim();
+    const last = (document.getElementById('co-last') as HTMLInputElement).value.trim();
+    const phone = toEnDigits((document.getElementById('co-phone') as HTMLInputElement).value.trim());
+    const email = (document.getElementById('co-email') as HTMLInputElement).value.trim();
+    ok = setErr('co-first', first.length < 2 ? 'نام را وارد کنید' : '') && ok;
+    ok = setErr('co-last', last.length < 2 ? 'نام خانوادگی را وارد کنید' : '') && ok;
+    ok = setErr('co-phone', !validatePhone(phone) ? 'شماره موبایل معتبر وارد کنید (مثلاً 09123456789)' : '') && ok;
+    ok = setErr('co-email', email && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email) ? 'ایمیل معتبر نیست' : '') && ok;
+    return ok;
+  }
+
+  function validateAddress(): boolean {
+    let ok = true;
+    const province = (document.getElementById('addr-province') as HTMLSelectElement).value;
+    const city = (document.getElementById('addr-city') as HTMLInputElement).value.trim();
+    const postal = toEnDigits((document.getElementById('addr-postal') as HTMLInputElement).value.trim());
+    const line = (document.getElementById('addr-line') as HTMLInputElement).value.trim();
+    ok = setErr('addr-province', !province ? 'استان را انتخاب کنید' : '') && ok;
+    ok = setErr('addr-city', city.length < 2 ? 'شهر را وارد کنید' : '') && ok;
+    ok = setErr('addr-postal', !/^\d{10}$/.test(postal) ? 'کد پستی باید ۱۰ رقم باشد' : '') && ok;
+    ok = setErr('addr-line', line.length < 10 ? 'آدرس کامل را وارد کنید (حداقل ۱۰ نویسه)' : '') && ok;
+    return ok;
+  }
+
+  /* ---------- shipping & pay selection ---------- */
+  document.querySelectorAll('[data-ship]').forEach((el) => {
+    el.addEventListener('click', () => {
+      document.querySelectorAll('[data-ship]').forEach((x) => x.classList.remove('is-active'));
+      el.classList.add('is-active');
+      const input = el.querySelector('input') as HTMLInputElement;
+      input.checked = true;
+      selectedShip = shippingMethods.find((m) => m.id === (el as HTMLElement).dataset.ship) ?? shippingMethods[0];
+      renderSummary();
+    });
+  });
+  document.querySelectorAll('[data-pay]').forEach((el) => {
+    el.addEventListener('click', () => {
+      document.querySelectorAll('[data-pay]').forEach((x) => x.classList.remove('is-active'));
+      el.classList.add('is-active');
+      selectedPay = (el as HTMLElement).dataset.pay ?? 'online';
+    });
+  });
+
+  /* ---------- totals ---------- */
+  function totals() {
+    const sub = cartSubtotal();
+    const oldSub = cartOldSubtotal();
+    let discount = 0;
+    let freeship = false;
+    if (coupon) {
+      const res = couponDiscountOf({ ...coupon, expiresAt: '2027-03-20', usageLimit: 5, title: '' } as any, sub);
+      discount = res.discount;
+      freeship = res.freeship;
+    }
+    const packaging = (document.getElementById('gift-packaging-check') as HTMLInputElement | null)?.checked ? PACKAGING_PRICE : 0;
+    const shippingPrice = freeship ? 0 : selectedShip.price;
+    return { sub, oldSub, discount, freeship, packaging, shippingPrice, total: Math.max(0, sub - discount) + shippingPrice + packaging };
+  }
+
+  function renderSummary(): void {
+    if (!cart.length) return;
+    const itemsEl = document.getElementById('co-items') as HTMLElement;
+    itemsEl.innerHTML = cart
+      .map(
+        (i) => `<div class="cm-item">
+          <img src="${BASE}${i.image}" alt="${i.name}" width="44" height="53"/>
+          <div><b>${i.name}</b><span>${i.color ?? ''}${i.color && i.size ? ' · ' : ''}${i.size ?? ''} × ${fa(i.qty)}</span></div>
+          <span class="cm-price">${fmt(i.price * i.qty)}</span>
+        </div>`,
+      )
+      .join('');
+
+    const t = totals();
+    const rows: string[] = [];
+    if (t.oldSub > t.sub) rows.push(`<div class="sum-row"><span>جمع کالاها</span><span class="sr-val">${fmt(t.oldSub)} تومان</span></div><div class="sum-row discount"><span>تخفیف محصولات</span><span class="sr-val">${fmt(t.oldSub - t.sub)} تومان</span></div>`);
+    else rows.push(`<div class="sum-row"><span>جمع کالاها</span><span class="sr-val">${fmt(t.sub)} تومان</span></div>`);
+    if (t.discount > 0) rows.push(`<div class="sum-row discount"><span>کد تخفیف ${coupon!.code}</span><span class="sr-val">${fmt(t.discount)} تومان</span></div>`);
+    if (t.packaging) rows.push(`<div class="sum-row"><span>بسته‌بندی هدیه</span><span class="sr-val">${fmt(t.packaging)} تومان</span></div>`);
+    rows.push(`<div class="sum-row"><span>هزینه ارسال (${selectedShip.name})</span><span class="sr-val ${t.freeship ? '' : ''}" style="${t.freeship ? 'color:var(--success)' : ''}">${t.freeship ? 'رایگان' : fmt(t.shippingPrice) + ' تومان'}</span></div>`);
+    rows.push(`<div class="sum-row total"><span>مبلغ نهایی</span><span class="sr-val">${fmt(t.total)} تومان</span></div>`);
+    (document.getElementById('co-sum-rows') as HTMLElement).innerHTML = rows.join('');
+    document.getElementById('gw-amount-value')!.textContent = `${fmt(t.total)} تومان`;
+  }
+
+  document.getElementById('gift-packaging')?.addEventListener('click', (e) => {
+    if ((e.target as HTMLElement).tagName === 'INPUT') { renderSummary(); return; }
+    const check = document.getElementById('gift-packaging-check') as HTMLInputElement;
+    check.checked = !check.checked;
+    renderSummary();
+  });
+
+  function fillReview(): void {
+    const first = (document.getElementById('co-first') as HTMLInputElement).value.trim();
+    const last = (document.getElementById('co-last') as HTMLInputElement).value.trim();
+    const phone = (document.getElementById('co-phone') as HTMLInputElement).value.trim();
+    const email = (document.getElementById('co-email') as HTMLInputElement).value.trim();
+    (document.getElementById('rv-customer') as HTMLElement).innerHTML =
+      `<b>${first} ${last}</b><br/>موبایل: <b>${fa(phone)}</b>${email ? `<br/>ایمیل: ${email}` : ''}`;
+
+    const province = (document.getElementById('addr-province') as HTMLSelectElement).value;
+    const city = (document.getElementById('addr-city') as HTMLInputElement).value.trim();
+    const postal = fa((document.getElementById('addr-postal') as HTMLInputElement).value.trim());
+    const line = (document.getElementById('addr-line') as HTMLInputElement).value.trim();
+    (document.getElementById('rv-address') as HTMLElement).innerHTML =
+      `${province}، ${city}<br/>${line}<br/>کد پستی: <b>${postal}</b>`;
+
+    const t = totals();
+    (document.getElementById('rv-shipping') as HTMLElement).innerHTML =
+      `<b>${selectedShip.name}</b> — ${selectedShip.eta}<br/>هزینه: ${t.freeship ? '<b style="color:var(--success)">رایگان</b>' : fmt(t.shippingPrice) + ' تومان'}${t.packaging ? '<br/>بسته‌بندی هدیه: فعال' : ''}`;
+
+    const payName = paymentMethods.find((m) => m.id === selectedPay)?.name ?? '';
+    (document.getElementById('rv-items') as HTMLElement).innerHTML =
+      `${cart.map((i) => `${i.name}${i.size ? ` (${i.size})` : ''} × ${fa(i.qty)}`).join('، ')}<br/><br/>روش پرداخت: <b>${payName}</b>`;
+  }
+
+  /* ---------- submit ---------- */
+  document.getElementById('submit-order')?.addEventListener('click', () => {
+    if (!cart.length) return;
+    if (!validateCustomer()) { goStep(1); return; }
+    if (!validateAddress()) { goStep(2); return; }
+    const t = totals();
+    const pay = paymentMethods.find((m) => m.id === selectedPay)!;
+    if (selectedPay === 'online') {
+      openGateway(t.total, pay.name);
+    } else {
+      createOrder(pay.name, t.total);
+    }
+  });
+
+  /* ---------- gateway ---------- */
+  const gwModal = document.getElementById('gateway-modal') as HTMLElement;
+  const cardInput = document.getElementById('gw-card') as HTMLInputElement;
+  const cvvInput = document.getElementById('gw-cvv') as HTMLInputElement;
+  const expInput = document.getElementById('gw-exp') as HTMLInputElement;
+
+  function openGateway(amount: number, payName: string): void {
+    void payName;
+    document.getElementById('gw-amount-value')!.textContent = `${fmt(amount)} تومان`;
+    gwModal.classList.add('is-open');
+    document.body.style.overflow = 'hidden';
+    (document.getElementById('gw-body') as HTMLElement).style.display = '';
+    (document.getElementById('gw-processing') as HTMLElement).style.display = 'none';
+    cardInput.focus();
+  }
+
+  cardInput.addEventListener('input', () => {
+    const digits = toEnDigits(cardInput.value).replace(/\D/g, '').slice(0, 16);
+    cardInput.value = digits.replace(/(.{4})/g, '$1 ').trim();
+    document.getElementById('gw-card-preview')!.textContent =
+      digits.padEnd(16, '•').replace(/(.{4})/g, '$1 ').trim();
+  });
+  expInput.addEventListener('input', () => {
+    let v = toEnDigits(expInput.value).replace(/\D/g, '').slice(0, 4);
+    if (v.length > 2) v = v.slice(0, 2) + '/' + v.slice(2);
+    expInput.value = v;
+    document.getElementById('gw-card-exp')!.textContent = v || 'MM/YY';
+  });
+
+  function gwValidate(): boolean {
+    const digits = toEnDigits(cardInput.value).replace(/\s/g, '');
+    const cvv = toEnDigits(cvvInput.value);
+    const exp = toEnDigits(expInput.value);
+    const cardOk = /^\d{16}$/.test(digits);
+    const cvvOk = /^\d{3,4}$/.test(cvv);
+    const expOk = /^\d{2}\/\d{2}$/.test(exp);
+    (document.getElementById('gw-card-err') as HTMLElement).textContent = cardOk ? '' : 'شماره کارت باید ۱۶ رقم باشد';
+    (document.getElementById('gw-cvv-err') as HTMLElement).textContent = cvvOk ? '' : 'CVV2 نامعتبر است';
+    (document.getElementById('gw-exp-err') as HTMLElement).textContent = expOk ? '' : 'تاریخ انقضا را به شکل MM/YY وارد کنید';
+    return cardOk && cvvOk && expOk;
+  }
+
+  document.getElementById('gw-pay')?.addEventListener('click', () => {
+    if (!gwValidate()) return;
+    (document.getElementById('gw-body') as HTMLElement).style.display = 'none';
+    (document.getElementById('gw-processing') as HTMLElement).style.display = '';
+    window.setTimeout(() => {
+      const t = totals();
+      createOrder('پرداخت آنلاین', t.total);
+    }, 2300);
+  });
+
+  /* ---------- create order ---------- */
+  function createOrder(payName: string, total: number): void {
+    const t = totals();
+    const first = (document.getElementById('co-first') as HTMLInputElement).value.trim();
+    const last = (document.getElementById('co-last') as HTMLInputElement).value.trim();
+    const phone = toEnDigits((document.getElementById('co-phone') as HTMLInputElement).value.trim());
+    const email = (document.getElementById('co-email') as HTMLInputElement).value.trim();
+
+    if ((document.getElementById('save-address') as HTMLInputElement)?.checked) {
+      saveAddress({
+        id: `addr-${Date.now()}`,
+        province: (document.getElementById('addr-province') as HTMLSelectElement).value,
+        city: (document.getElementById('addr-city') as HTMLInputElement).value.trim(),
+        postal: toEnDigits((document.getElementById('addr-postal') as HTMLInputElement).value.trim()),
+        line: (document.getElementById('addr-line') as HTMLInputElement).value.trim(),
+        isDefault: true,
+      });
+    }
+
+    const order: Order = {
+      code: newOrderCode(),
+      createdAt: Date.now(),
+      status: payName === 'پرداخت آنلاین' ? 'processing' : 'submitted',
+      items: cart.map((i) => ({
+        productId: i.productId, slug: i.slug, name: i.name, image: i.image,
+        price: i.price, qty: i.qty, color: i.color, size: i.size,
+      })),
+      customer: { firstName: first, lastName: last, phone, email: email || undefined },
+      address: {
+        province: (document.getElementById('addr-province') as HTMLSelectElement).value,
+        city: (document.getElementById('addr-city') as HTMLInputElement).value.trim(),
+        postal: toEnDigits((document.getElementById('addr-postal') as HTMLInputElement).value.trim()),
+        line: (document.getElementById('addr-line') as HTMLInputElement).value.trim(),
+        notes: (document.getElementById('addr-notes') as HTMLTextAreaElement).value.trim() || undefined,
+      },
+      shipping: { methodId: selectedShip.id, methodName: selectedShip.name, price: t.freeship ? 0 : selectedShip.price, eta: selectedShip.eta },
+      packaging: Boolean((document.getElementById('gift-packaging-check') as HTMLInputElement)?.checked),
+      payment: { methodId: selectedPay, methodName: payName },
+      itemsSubtotal: t.oldSub,
+      itemsDiscount: t.oldSub - t.sub,
+      couponCode: coupon?.code,
+      couponDiscount: t.discount,
+      shippingPrice: t.freeship ? 0 : selectedShip.price,
+      packagingPrice: t.packaging,
+      total,
+    };
+
+    order.items.forEach((i) => { void i; });
+    (order as any).trackingCode = newTrackingCode();
+
+    if (coupon) bumpCouponUse(coupon.code);
+    saveOrder(order);
+    clearCart();
+    void clearCoupon;
+    window.location.href = `${BASE}/checkout/success/?code=${order.code}`;
+  }
+
+  goStep(1);
+  renderSummary();
+  void updateCartQty; void removeFromCart;
+</script>

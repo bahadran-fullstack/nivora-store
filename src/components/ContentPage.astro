@@ -1,0 +1,27 @@
+---
+import Base from '../layouts/Base.astro';
+import Breadcrumbs from '../components/Breadcrumbs.astro';
+
+interface Props {
+  title: string;
+  kicker: string;
+  subtitle: string;
+  description?: string;
+  crumb?: string;
+}
+const { title, kicker, subtitle, description, crumb } = Astro.props;
+---
+
+<Base title={title} description={description}>
+  <div class="container">
+    <Breadcrumbs items={[{ label: crumb ?? title }]} />
+    <div class="page-hero">
+      <span class="ph-kicker">{kicker}</span>
+      <h1>{title}</h1>
+      <p>{subtitle}</p>
+    </div>
+    <div class="section prose">
+      <slot />
+    </div>
+  </div>
+</Base>

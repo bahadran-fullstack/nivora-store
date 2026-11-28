@@ -1,0 +1,16 @@
+---
+interface Props {
+  items: Array<{ label: string; href?: string }>;
+}
+const { items } = Astro.props;
+---
+
+<nav class="breadcrumbs" aria-label="مسیر صفحات">
+  <a href="/">خانه</a>
+  {items.map((item) => (
+    <>
+      <svg class="bc-sep" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m14 6-6 6 6 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      {item.href ? <a href={item.href}>{item.label}</a> : <span class="bc-current">{item.label}</span>}
+    </>
+  ))}
+</nav>

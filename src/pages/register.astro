@@ -1,0 +1,110 @@
+---
+import Base from '../layouts/Base.astro';
+import Breadcrumbs from '../components/Breadcrumbs.astro';
+import Icon from '../components/Icon.astro';
+import Logo from '../components/Logo.astro';
+import { u } from '../lib/urls';
+---
+
+<Base title="ثبت‌نام | نیوورا" description="ایجاد حساب کاربری در فروشگاه نیوورا" noindex>
+  <div class="container">
+    <Breadcrumbs items={[{ label: 'ثبت‌نام' }]} />
+  </div>
+  <div class="auth-wrap">
+    <div class="auth-card">
+      <div class="auth-logo"><Logo link={false} /></div>
+      <h1>ایجاد حساب کاربری</h1>
+      <p class="auth-sub">در چند ثانیه عضو نیوورا شوید و از مزایای خرید استفاده کنید.</p>
+
+      <div class="auth-note">
+        <Icon name="question" />
+        <span>اطلاعات حساب نمایشی صرفاً در مرورگر خودتان ذخیره می‌شود و به هیچ سروری ارسال نمی‌گردد.</span>
+      </div>
+
+      <form id="register-form" novalidate>
+        <div class="form-grid form-grid-2">
+          <div class="field">
+            <label for="reg-first">نام <span class="req">*</span></label>
+            <input class="input" id="reg-first" autocomplete="given-name" />
+            <span class="field-error" id="reg-first-err"></span>
+          </div>
+          <div class="field">
+            <label for="reg-last">نام خانوادگی <span class="req">*</span></label>
+            <input class="input" id="reg-last" autocomplete="family-name" />
+            <span class="field-error" id="reg-last-err"></span>
+          </div>
+          <div class="field">
+            <label for="reg-phone">شماره موبایل <span class="req">*</span></label>
+            <input class="input input-ltr" id="reg-phone" inputmode="tel" placeholder="09xxxxxxxxx" autocomplete="tel" />
+            <span class="field-error" id="reg-phone-err"></span>
+          </div>
+          <div class="field">
+            <label for="reg-email">ایمیل (اختیاری)</label>
+            <input class="input input-ltr" id="reg-email" inputmode="email" placeholder="you@example.com" autocomplete="email" />
+            <span class="field-error" id="reg-email-err"></span>
+          </div>
+          <div class="field" style="grid-column: 1 / -1;">
+            <label for="reg-pass">رمز ورود <span class="req">*</span></label>
+            <input class="input input-ltr" id="reg-pass" type="password" placeholder="حداقل ۶ کاراکتر" autocomplete="new-password" />
+            <span class="field-error" id="reg-pass-err"></span>
+          </div>
+        </div>
+        <label class="checkbox-row" style="margin-top: var(--sp-4);">
+          <input type="checkbox" id="reg-terms" />
+          <span><a href={u('/terms/')} style="color: var(--primary); font-weight:700;">قوانین و مقررات</a> نیوورا را می‌پذیرم</span>
+        </label>
+        <span class="field-error" id="reg-terms-err"></span>
+        <button class="btn btn-primary btn-lg btn-block" type="submit" style="margin-top: var(--sp-4);">ثبت‌نام و ورود</button>
+      </form>
+
+      <div class="auth-switch">
+        قبلاً ثبت‌نام کرده‌اید؟ <a href={u('/login/')}>وارد شوید</a>
+      </div>
+    </div>
+  </div>
+</Base>
+
+<script>
+  import { getUser, setUser, toast } from '../lib/store';
+  import { toEnDigits, validatePhone } from '../lib/coupon-engine';
+
+  const BASE = JSON.parse(document.getElementById('nivora-base')?.textContent ?? '""');
+
+  if (getUser()) window.location.href = `${BASE}/profile/`;
+
+  document.getElementById('register-form')?.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const first = (document.getElementById('reg-first') as HTMLInputElement).value.trim();
+    const last = (document.getElementById('reg-last') as HTMLInputElement).value.trim();
+    const phone = toEnDigits((document.getElementById('reg-phone') as HTMLInputElement).value.trim());
+    const email = (document.getElementById('reg-email') as HTMLInputElement).value.trim();
+    const pass = (document.getElementById('reg-pass') as HTMLInputElement).value;
+    const terms = document.getElementById('reg-terms') as HTMLInputElement;
+
+    const setE = (id: string, msg: string) => ((document.getElementById(id) as HTMLElement).textContent = msg);
+    let ok = true;
+    setE('reg-first-err', first.length < 2 ? 'نام را وارد کنید' : ''); ok = ok && first.length >= 2;
+    setE('reg-last-err', last.length < 2 ? 'نام خانوادگی را وارد کنید' : ''); ok = ok && last.length >= 2;
+    const phoneOk = validatePhone(phone);
+    setE('reg-phone-err', phoneOk ? '' : 'شماره موبایل معتبر وارد کنید'); ok = ok && phoneOk;
+    const emailOk = !email || /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email);
+    setE('reg-email-err', emailOk ? '' : 'ایمیل معتبر نیست'); ok = ok && emailOk;
+    const passOk = pass.length >= 6;
+    setE('reg-pass-err', passOk ? '' : 'رمز ورود باید حداقل ۶ کاراکتر باشد'); ok = ok && passOk;
+    const termsOk = terms.checked;
+    setE('reg-terms-err', termsOk ? '' : 'پذیرش قوانین الزامی است'); ok = ok && termsOk;
+    if (!ok) return;
+
+    const usersRaw = localStorage.getItem('nivora:users:v1');
+    const users: any[] = usersRaw ? JSON.parse(usersRaw) : [];
+    if (users.some((u) => u.phone === phone)) {
+      setE('reg-phone-err', 'این شماره قبلاً ثبت شده است؛ وارد شوید.');
+      return;
+    }
+    users.push({ firstName: first, lastName: last, phone, email, password: pass, createdAt: Date.now() });
+    localStorage.setItem('nivora:users:v1', JSON.stringify(users));
+    setUser({ firstName: first, lastName: last, phone, email: email || undefined, createdAt: Date.now() });
+    toast(`${first} عزیز، به نیوورا خوش آمدید`);
+    window.location.href = `${BASE}/profile/`;
+  });
+</script>

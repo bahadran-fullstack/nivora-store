@@ -1,0 +1,31 @@
+---
+import Base from '../layouts/Base.astro';
+import Breadcrumbs from '../components/Breadcrumbs.astro';
+import FilterPanel from '../components/FilterPanel.astro';
+import ListingLayout from '../components/ListingLayout.astro';
+import { products } from '../data/products';
+import { site } from '../data/site';
+
+const sorted = [...products].sort((a, b) => b.createdAt - a.createdAt);
+---
+
+<Base title={`فروشگاه نیوورا | خرید آنلاین پوشاک ${site.name}`} description="همه محصولات فروشگاه نیوورا؛ فیلتر بر اساس دسته‌بندی، رنگ، سایز و محدوده قیمت و مرتب‌سازی بر اساس جدیدترین، پرفروش‌ترین و قیمت.">
+  <div class="container">
+    <Breadcrumbs items={[{ label: 'فروشگاه' }]} />
+
+    <div class="page-hero" style="padding: var(--sp-6) var(--sp-5);">
+      <span class="ph-kicker">کالکشن کامل نیوورا</span>
+      <h1>فروشگاه نیوورا</h1>
+      <p>همه محصولات ما در یک نگاه؛ با فیلترهای واقعی رنگ، سایز، قیمت و موجودی، دقیقاً همان چیزی را پیدا کنید که می‌خواهید.</p>
+    </div>
+
+    <ListingLayout products={sorted}>
+      <FilterPanel slot="filters" products={sorted} mode="shop" />
+    </ListingLayout>
+  </div>
+</Base>
+
+<script>
+  import { initShop } from '../lib/shop-filter';
+  initShop({ mode: 'shop', pageSize: 12 });
+</script>

@@ -1,0 +1,162 @@
+---
+import Base from '../../layouts/Base.astro';
+import Breadcrumbs from '../../components/Breadcrumbs.astro';
+import Icon from '../../components/Icon.astro';
+import ProfileNav from '../../components/ProfileNav.astro';
+import { u } from '../../lib/urls';
+---
+
+<Base title="حساب کاربری من | نیوورا" description="مدیریت حساب کاربری، اطلاعات شخصی و آدرس‌ها" noindex>
+  <div class="container">
+    <Breadcrumbs items={[{ label: 'حساب کاربری' }]} />
+
+    <div class="profile-layout">
+      <ProfileNav active="index" />
+      <div>
+        <div class="panel-card">
+          <h2>اطلاعات شخصی</h2>
+          <form id="profile-form" novalidate>
+            <div class="form-grid form-grid-2">
+              <div class="field">
+                <label for="pf-first">نام <span class="req">*</span></label>
+                <input class="input" id="pf-first" />
+                <span class="field-error" id="pf-first-err"></span>
+              </div>
+              <div class="field">
+                <label for="pf-last">نام خانوادگی <span class="req">*</span></label>
+                <input class="input" id="pf-last" />
+                <span class="field-error" id="pf-last-err"></span>
+              </div>
+              <div class="field">
+                <label for="pf-phone">شماره موبایل</label>
+                <input class="input input-ltr" id="pf-phone" style="background: var(--surface-2);" disabled />
+                <span class="input-hint">شماره موبایل هویت حساب شماست و قابل تغییر نیست.</span>
+              </div>
+              <div class="field">
+                <label for="pf-email">ایمیل</label>
+                <input class="input input-ltr" id="pf-email" />
+                <span class="field-error" id="pf-email-err"></span>
+              </div>
+            </div>
+            <button class="btn btn-primary" style="margin-top: var(--sp-5);" type="submit">ذخیره تغییرات</button>
+          </form>
+        </div>
+
+        <div class="panel-card" style="margin-top: var(--sp-5);">
+          <h2>آدرس‌های من</h2>
+          <div id="address-list"></div>
+          <form id="address-form" class="form-grid form-grid-2" style="margin-top: var(--sp-5); border-top: 1px dashed var(--border); padding-top: var(--sp-5);" novalidate>
+            <div style="grid-column:1/-1;"><b style="font-size:var(--fs-small);">افزودن آدرس جدید</b></div>
+            <div class="field">
+              <label for="ad-province">استان <span class="req">*</span></label>
+              <input class="input" id="ad-province" placeholder="مثلاً تهران" />
+              <span class="field-error" id="ad-province-err"></span>
+            </div>
+            <div class="field">
+              <label for="ad-city">شهر <span class="req">*</span></label>
+              <input class="input" id="ad-city" placeholder="مثلاً تهران" />
+              <span class="field-error" id="ad-city-err"></span>
+            </div>
+            <div class="field">
+              <label for="ad-postal">کد پستی</label>
+              <input class="input input-ltr" id="ad-postal" inputmode="numeric" maxlength="10" />
+              <span class="field-error" id="ad-postal-err"></span>
+            </div>
+            <div class="field">
+              <label for="ad-line">آدرس کامل <span class="req">*</span></label>
+              <input class="input" id="ad-line" placeholder="خیابان، کوچه، پلاک" />
+              <span class="field-error" id="ad-line-err"></span>
+            </div>
+            <div style="grid-column:1/-1;">
+              <button class="btn btn-outline btn-sm" type="submit">ذخیره آدرس</button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+  </div>
+</Base>
+
+<script>
+  import { getUser, setUser, getAddresses, saveAddress, deleteAddress, getOrders, toast, EVT } from '../../lib/store';
+
+  const user = getUser();
+  if (!user) {
+    window.location.href = `${JSON.parse(document.getElementById('nivora-base')?.textContent ?? '""')}/login/`;
+  }
+
+  const fa = (s: string | number) => String(s).replace(/[0-9]/g, (d) => '۰۱۲۳۴۵۶۷۸۹'[Number(d)]);
+
+  /* profile info */
+  if (user) {
+    (document.getElementById('pf-first') as HTMLInputElement).value = user.firstName;
+    (document.getElementById('pf-last') as HTMLInputElement).value = user.lastName;
+    (document.getElementById('pf-phone') as HTMLInputElement).value = fa(user.phone);
+    (document.getElementById('pf-email') as HTMLInputElement).value = user.email ?? '';
+  }
+
+  document.getElementById('profile-form')?.addEventListener('submit', (e) => {
+    e.preventDefault();
+    if (!user) return;
+    const first = (document.getElementById('pf-first') as HTMLInputElement).value.trim();
+    const last = (document.getElementById('pf-last') as HTMLInputElement).value.trim();
+    const email = (document.getElementById('pf-email') as HTMLInputElement).value.trim();
+    let ok = true;
+    (document.getElementById('pf-first-err') as HTMLElement).textContent = first.length < 2 ? 'نام را وارد کنید' : '';
+    (document.getElementById('pf-last-err') as HTMLElement).textContent = last.length < 2 ? 'نام خانوادگی را وارد کنید' : '';
+    (document.getElementById('pf-email-err') as HTMLElement).textContent =
+      email && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email) ? 'ایمیل معتبر نیست' : '';
+    ok = first.length >= 2 && last.length >= 2;
+    if (!ok) return;
+    setUser({ ...user, firstName: first, lastName: last, email: email || undefined });
+    toast('اطلاعات حساب ذخیره شد');
+  });
+
+  /* addresses */
+  const listEl = document.getElementById('address-list') as HTMLElement;
+  const renderAddresses = () => {
+    const list = getAddresses();
+    if (!list.length) {
+      listEl.innerHTML = '<p style="color:var(--muted); font-size:var(--fs-small); margin:0;">هنوز آدرسی ثبت نکرده‌اید؛ اولین آدرس خود را اضافه کنید.</p>';
+      return;
+    }
+    listEl.innerHTML = list
+      .map(
+        (a) => `<div class="order-card" style="display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap;">
+          <div style="font-size:var(--fs-small); color:var(--ink-2);">
+            <b style="color:var(--ink);">${a.province} / ${a.city}</b> — ${a.line} ${a.postal ? `· کدپستی ${fa(a.postal)}` : ''}
+          </div>
+          <button class="btn btn-danger btn-sm" data-del="${a.id}">حذف</button>
+        </div>`,
+      )
+      .join('');
+    listEl.querySelectorAll('[data-del]').forEach((btn) =>
+      btn.addEventListener('click', () => {
+        deleteAddress((btn as HTMLElement).dataset.del ?? '');
+        toast('آدرس حذف شد', 'info');
+        renderAddresses();
+      }),
+    );
+  };
+  renderAddresses();
+
+  document.getElementById('address-form')?.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const province = (document.getElementById('ad-province') as HTMLInputElement).value.trim();
+    const city = (document.getElementById('ad-city') as HTMLInputElement).value.trim();
+    const postal = (document.getElementById('ad-postal') as HTMLInputElement).value.trim();
+    const line = (document.getElementById('ad-line') as HTMLInputElement).value.trim();
+    let ok = true;
+    (document.getElementById('ad-province-err') as HTMLElement).textContent = province.length < 2 ? 'استان را وارد کنید' : '';
+    (document.getElementById('ad-city-err') as HTMLElement).textContent = city.length < 2 ? 'شهر را وارد کنید' : '';
+    (document.getElementById('ad-line-err') as HTMLElement).textContent = line.length < 8 ? 'آدرس کامل را وارد کنید' : '';
+    ok = province.length >= 2 && city.length >= 2 && line.length >= 8;
+    if (!ok) return;
+    saveAddress({ id: `addr-${Date.now()}`, province, city, postal, line, isDefault: getAddresses().length === 0 });
+    toast('آدرس جدید ذخیره شد');
+    (e.target as HTMLFormElement).reset();
+    renderAddresses();
+  });
+
+  void getOrders; void EVT;
+</script>

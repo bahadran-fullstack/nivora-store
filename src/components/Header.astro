@@ -1,0 +1,255 @@
+---
+import Logo from './Logo.astro';
+import Icon from './Icon.astro';
+import { u } from '../lib/urls';
+import { announceItems, mainNav } from '../data/site';
+import { categories } from '../data/categories';
+---
+
+<div class="announce-bar" role="note">
+  <div class="announce-track">
+    {announceItems.map((item) => <span><Icon name="check" /> <span set:html={item} /></span>)}
+  </div>
+</div>
+
+<header class="site-header">
+  <div class="container header-main">
+    <button class="icon-btn menu-toggle" id="menu-toggle" aria-label="باز کردن منو" aria-expanded="false" aria-controls="mobile-menu">
+      <Icon name="menu" />
+    </button>
+
+    <Logo />
+
+    <nav class="main-nav" aria-label="منوی اصلی">
+      <ul>
+        {mainNav.map((item) => (
+          <li class={item.mega ? 'has-dropdown' : undefined}>
+            <a class={`nav-link ${item.offer ? 'is-offer' : ''}`} href={u(item.href)}>
+              {item.label}
+              {item.offer && <Icon name="percent" />}
+              {item.mega && <Icon name="chev-down" />}
+            </a>
+            {item.mega && (
+              <div class="dropdown">
+                {categories.map((cat) => (
+                  <div>
+                    <div class="dropdown-col-title">{cat.name}</div>
+                    <ul>
+                      {cat.subcategories.map((sub) => (
+                        <li><a href={u(`/category/${cat.slug}/?sub=${sub.slug}`)}>{sub.name}</a></li>
+                      ))}
+                      <li><a href={u(`/category/${cat.slug}/`)}><strong>همه محصولات {cat.name}</strong></a></li>
+                    </ul>
+                  </div>
+                ))}
+              </div>
+            )}
+          </li>
+        ))}
+      </ul>
+    </nav>
+
+    <div class="header-search desktop-search">
+      <input
+        type="search"
+        class="search-input"
+        id="header-search-input"
+        placeholder="جستجو در محصولات نیوورا…"
+        autocomplete="off"
+        aria-label="جستجوی محصولات"
+      />
+      <Icon name="search" class="search-ico" />
+      <div class="search-results" id="header-search-results" role="listbox" aria-label="نتایج جستجو"></div>
+    </div>
+
+    <div class="header-actions">
+      <button class="icon-btn mobile-only" id="search-toggle" aria-label="باز کردن جستجو" aria-expanded="false">
+        <Icon name="search" />
+      </button>
+
+      <div class="account-wrap">
+        <button class="icon-btn" id="account-toggle" aria-label="حساب کاربری" aria-expanded="false">
+          <Icon name="user" />
+        </button>
+        <div class="account-menu" id="account-menu">
+          <div class="am-head">
+            <div class="am-name" data-user-label>ورود / ثبت‌نام</div>
+            <div class="am-sub">برای مشاهده حساب کاربری وارد شوید</div>
+          </div>
+          <div data-guest-only>
+            <a href={u('/login/')}><Icon name="user" /> ورود به حساب</a>
+            <a href={u('/register/')}><Icon name="plus" /> ثبت‌نام</a>
+          </div>
+          <div data-user-menu style="display:none">
+            <a href={u('/profile/')}><Icon name="user" /> مشاهده حساب کاربری</a>
+            <a href={u('/profile/orders/')}><Icon name="orders" /> سفارش‌های من</a>
+            <a href={u('/wishlist/')}><Icon name="heart" /> علاقه‌مندی‌ها</a>
+            <button class="am-item" id="logout-btn"><Icon name="close" /> خروج از حساب کاربری</button>
+          </div>
+        </div>
+      </div>
+
+      <button class="icon-btn header-cart-btn" id="cart-open" aria-label="سبد خرید" aria-expanded="false">
+        <Icon name="cart" />
+        <span class="count-dot is-empty" id="cart-count" aria-hidden="true">۰</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- Mobile expanding search -->
+  <div class="container header-search mobile-search" id="mobile-search-wrap" style="display:none; max-width:none; padding-bottom:12px;">
+    <input type="search" class="search-input" id="mobile-search-input" placeholder="جستجو در محصولات نیوورا…" autocomplete="off" aria-label="جستجوی محصولات" />
+    <Icon name="search" class="search-ico" />
+    <div class="search-results" id="mobile-search-results" role="listbox" aria-label="نتایج جستجو"></div>
+  </div>
+</header>
+
+<!-- Mobile slide-in menu -->
+<div class="mobile-menu" id="mobile-menu" aria-hidden="true">
+  <div class="mm-backdrop" data-mm-close></div>
+  <div class="mm-panel" role="dialog" aria-modal="true" aria-label="منوی موبایل">
+    <div class="mm-head">
+      <Logo />
+      <button class="icon-btn" data-mm-close aria-label="بستن منو"><Icon name="close" /></button>
+    </div>
+    <div class="mm-body">
+      {mainNav.map((item) => (
+        <a class="mm-link" href={u(item.href)}>
+          <Icon name={item.href === '/' ? 'home' : item.href === '/order-tracking/' ? 'orders' : item.offer ? 'percent' : 'grid'} />
+          {item.label}
+        </a>
+      ))}
+      <div class="mm-cat-title">دسته‌بندی محصولات</div>
+      {categories.map((cat) => (
+        <div>
+          <a class="mm-link" href={u(`/category/${cat.slug}/`)}><Icon name="chev-left" />{cat.name}</a>
+          <div class="mm-sub">
+            {cat.subcategories.map((sub) => (
+              <a class="mm-link" href={u(`/category/${cat.slug}/?sub=${sub.slug}`)}>{sub.name}</a>
+            ))}
+          </div>
+        </div>
+      ))}
+      <div class="mm-cat-title">حساب کاربری</div>
+      <div data-guest-only>
+        <a class="mm-link" href={u('/login/')}><Icon name="user" /> ورود به حساب</a>
+        <a class="mm-link" href={u('/register/')}><Icon name="plus" /> ثبت‌نام</a>
+      </div>
+      <div data-user-menu style="display:none">
+        <a class="mm-link" href={u('/profile/')}><Icon name="user" /> حساب کاربری من</a>
+        <a class="mm-link" href={u('/profile/orders/')}><Icon name="orders" /> سفارش‌های من</a>
+        <a class="mm-link" href={u('/wishlist/')}><Icon name="heart" /> علاقه‌مندی‌ها</a>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  import { getCartCount, getUser, setUser, toast, EVT } from '../lib/store';
+
+  /* ---- Cart badge ---- */
+  const badge = document.getElementById('cart-count');
+  const fa = (n: number) => n.toLocaleString('fa-IR');
+  const renderBadge = (count: number) => {
+    if (!badge) return;
+    badge.textContent = fa(count);
+    badge.classList.toggle('is-empty', count === 0);
+    if (count > 0) {
+      badge.classList.add('is-bumped');
+      window.setTimeout(() => badge.classList.remove('is-bumped'), 350);
+    }
+  };
+  renderBadge(getCartCount());
+  document.addEventListener(EVT.cart, renderBadge.bind(null, getCartCount()));
+
+  /* ---- Mobile menu ---- */
+  const menu = document.getElementById('mobile-menu') as HTMLElement | null;
+  const menuToggle = document.getElementById('menu-toggle');
+  const openMenu = (open: boolean) => {
+    if (!menu || !menuToggle) return;
+    menu.classList.toggle('is-open', open);
+    menu.setAttribute('aria-hidden', String(!open));
+    menuToggle.setAttribute('aria-expanded', String(open));
+    document.body.style.overflow = open ? 'hidden' : '';
+  };
+  menuToggle?.addEventListener('click', () => openMenu(!menu?.classList.contains('is-open')));
+  menu?.querySelectorAll('[data-mm-close]').forEach((el) => el.addEventListener('click', () => openMenu(false)));
+  menu?.querySelectorAll('a').forEach((a) => a.addEventListener('click', () => openMenu(false)));
+
+  /* ---- Account menu ---- */
+  const accountMenu = document.getElementById('account-menu');
+  const accountToggle = document.getElementById('account-toggle');
+  accountToggle?.addEventListener('click', (e) => {
+    e.stopPropagation();
+    accountMenu?.classList.toggle('is-open');
+    accountToggle.setAttribute('aria-expanded', String(accountMenu?.classList.contains('is-open')));
+  });
+  document.addEventListener('click', (e) => {
+    if (accountMenu && !accountMenu.contains(e.target as Node)) accountMenu.classList.remove('is-open');
+  });
+  document.getElementById('logout-btn')?.addEventListener('click', () => {
+    setUser(null);
+    accountMenu?.classList.remove('is-open');
+    toast('از حساب کاربری خارج شدید', 'info');
+  });
+
+  /* ---- Mobile search toggle ---- */
+  const searchToggle = document.getElementById('search-toggle');
+  const mobileWrap = document.getElementById('mobile-search-wrap');
+  searchToggle?.addEventListener('click', () => {
+    const open = mobileWrap?.style.display === 'none';
+    if (mobileWrap) mobileWrap.style.display = open ? 'block' : 'none';
+    searchToggle.setAttribute('aria-expanded', String(open));
+    if (open) (document.getElementById('mobile-search-input') as HTMLInputElement)?.focus();
+  });
+
+  /* ---- Quick search (both desktop & mobile inputs) ---- */
+  const BASE = JSON.parse(document.getElementById('nivora-base')?.textContent ?? '".."');
+  const index: Array<{ id: number; slug: string; name: string; cat: string; price: number; img: string }> =
+    JSON.parse(document.getElementById('nivora-search-index')?.textContent ?? '[]');
+  const catNames: Record<string, string> = { women: 'زنانه', men: 'مردانه', kids: 'بچه‌گانه', accessories: 'اکسسوری' };
+  const faDigits = (s: string | number) => String(s).replace(/[0-9]/g, (d) => '۰۱۲۳۴۵۶۷۸۹'[Number(d)]);
+  const fmt = (n: number) => faDigits(n.toLocaleString('en-US').replace(/,/g, '٬'));
+
+  const wireSearch = (input: HTMLInputElement, box: HTMLElement) => {
+    let t: number | undefined;
+    const render = () => {
+      const q = input.value.trim();
+      if (!q) { box.classList.remove('is-open'); box.innerHTML = ''; return; }
+      const hits = index.filter((p) => p.name.includes(q)).slice(0, 6);
+      const hasMore = index.filter((p) => p.name.includes(q)).length > hits.length;
+      box.innerHTML =
+        hits.length
+          ? hits
+              .map(
+                (p) => `<a class="sr-item" href="${BASE}/product/${p.slug}/">
+                  <img src="${BASE}${p.img}" alt="${p.name}" loading="lazy" width="46" height="55"/>
+                  <div><div class="sr-name">${p.name}</div><div class="sr-cat">${catNames[p.cat] ?? ''}</div></div>
+                  <span class="sr-price">${fmt(p.price)}</span>
+                </a>`,
+              )
+              .join('') +
+            `<a class="sr-all" href="${BASE}/search/?q=${encodeURIComponent(q)}">نمایش همه نتایج برای «${q}»</a>`
+          : `<div class="sr-empty">محصولی با این عنوان پیدا نشد.<br/><a class="sr-all" style="border:none" href="${BASE}/search/">مشاهده همه محصولات</a></div>`;
+      if (!hasMore && hits.length) { /* keep link anyway for full list */ }
+      box.classList.add('is-open');
+    };
+    input.addEventListener('input', () => {
+      window.clearTimeout(t);
+      t = window.setTimeout(render, 180);
+    });
+    input.addEventListener('focus', render);
+    input.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') window.location.href = `${BASE}/search/?q=${encodeURIComponent(input.value.trim())}`;
+    });
+    document.addEventListener('click', (e) => {
+      if (!box.contains(e.target as Node) && e.target !== input) box.classList.remove('is-open');
+    });
+  };
+  const di = document.getElementById('header-search-input') as HTMLInputElement | null;
+  const dr = document.getElementById('header-search-results') as HTMLElement | null;
+  const mi = document.getElementById('mobile-search-input') as HTMLInputElement | null;
+  const mr = document.getElementById('mobile-search-results') as HTMLElement | null;
+  if (di && dr) wireSearch(di, dr);
+  if (mi && mr) wireSearch(mi, mr);
+</script>

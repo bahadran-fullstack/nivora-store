@@ -1,0 +1,24 @@
+---
+import Base from '../layouts/Base.astro';
+import { u } from '../lib/urls';
+---
+
+<Base title="صفحه پیدا نشد | نیوورا" description="صفحه مورد نظر در نیوورا پیدا نشد." noindex>
+  <div class="container">
+    <div class="empty-state" style="padding: calc(var(--sp-12) + 10vw) var(--sp-4) var(--sp-11);">
+      <div style="font-size: clamp(4rem, 18vw, 8rem); font-weight: 900; color: var(--primary); line-height: 1; letter-spacing: 2px;">
+        ۴۰۴
+      </div>
+      <h3 style="font-size: var(--fs-h2); margin-top: var(--sp-3);">صفحه مورد نظر پیدا نشد</h3>
+      <p>
+        شاید آدرس تغییر کرده یا محصول مورد نظر از کالکشن خارج شده است.
+        از اینجا می‌توانید مسیر خود را ادامه دهید:
+      </p>
+      <div style="display:flex; gap: var(--sp-3); flex-wrap: wrap; justify-content: center;">
+        <a class="btn btn-primary" href={u('/')}>صفحه اصلی</a>
+        <a class="btn btn-outline" href={u('/shop/')}>فروشگاه</a>
+        <a class="btn btn-light" href={u('/special-offers/')}>پیشنهاد شگفت‌انگیز</a>
+      </div>
+    </div>
+  </div>
+</Base>

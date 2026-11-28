@@ -1,0 +1,39 @@
+---
+import Base from '../../layouts/Base.astro';
+import Breadcrumbs from '../../components/Breadcrumbs.astro';
+import Icon from '../../components/Icon.astro';
+import { u } from '../../lib/urls';
+import { categories } from '../../data/categories';
+import { products } from '../../data/products';
+import { toFa } from '../../lib/format';
+---
+
+<Base title="دسته‌بندی‌ها | نیوورا" description="همه دسته‌بندی‌های فروشگاه نیوورا: زنانه، مردانه، بچه‌گانه و اکسسوری با زیرمجموعه‌های کامل.">
+  <div class="container">
+    <Breadcrumbs items={[{ label: 'دسته‌بندی‌ها' }]} />
+
+    <div class="page-hero">
+      <span class="ph-kicker">مرور بر اساس دسته</span>
+      <h1>دسته‌بندی‌های نیوورا</h1>
+      <p>از کالکشن‌های اصلی شروع کنید؛ هر دسته شامل زیرمجموعه‌های کامل با فیلترهای اختصاصی است.</p>
+    </div>
+
+    <div class="section">
+      <div class="cat-tiles">
+        {categories.map((cat) => {
+          const count = products.filter((p) => p.categorySlug === cat.slug).length;
+          return (
+            <a class="cat-tile" style="aspect-ratio: 4/5;" href={u(`/category/${cat.slug}/`)}>
+              <img src={u(cat.image)} alt={`دسته ${cat.name}`} loading="lazy" width="640" height="800" />
+              <span class="cat-arrow"><Icon name="arrow-left" /></span>
+              <span class="cat-label">
+                <b>{cat.name}</b>
+                <span>{toFa(count)} محصول · {cat.subcategories.map((s) => s.name).join('، ')}</span>
+              </span>
+            </a>
+          );
+        })}
+      </div>
+    </div>
+  </div>
+</Base>

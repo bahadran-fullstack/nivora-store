@@ -1,0 +1,79 @@
+---
+import Base from '../layouts/Base.astro';
+import Breadcrumbs from '../components/Breadcrumbs.astro';
+import Icon from '../components/Icon.astro';
+import Logo from '../components/Logo.astro';
+import { u } from '../lib/urls';
+---
+
+<Base title="ورود | نیوورا" description="ورود به حساب کاربری فروشگاه نیوورا" noindex>
+  <div class="container">
+    <Breadcrumbs items={[{ label: 'ورود' }]} />
+  </div>
+  <div class="auth-wrap">
+    <div class="auth-card">
+      <div class="auth-logo"><Logo link={false} /></div>
+      <h1>ورود به حساب کاربری</h1>
+      <p class="auth-sub">برای مشاهده سفارش‌ها و تجربه خرید شخصی‌سازی‌شده وارد شوید.</p>
+
+      <div class="auth-note">
+        <Icon name="question" />
+        <span>حساب نمایشی نیوورا سمت مرورگر شما ذخیره می‌شود؛ برای تجربه کامل، با هر نام و شماره موبایلی می‌توانید ثبت‌نام کنید.</span>
+      </div>
+
+      <form id="login-form" novalidate>
+        <div class="field" style="margin-bottom: var(--sp-4);">
+          <label for="login-phone">شماره موبایل <span class="req">*</span></label>
+          <input class="input input-ltr" id="login-phone" inputmode="tel" placeholder="09xxxxxxxxx" autocomplete="tel" />
+          <span class="field-error" id="login-phone-err"></span>
+        </div>
+        <div class="field" style="margin-bottom: var(--sp-4);">
+          <label for="login-pass">رمز ورود <span class="req">*</span></label>
+          <input class="input input-ltr" id="login-pass" type="password" placeholder="••••••••" autocomplete="current-password" />
+          <span class="field-error" id="login-pass-err"></span>
+        </div>
+        <button class="btn btn-primary btn-lg btn-block" type="submit">ورود به حساب</button>
+      </form>
+
+      <div class="auth-switch">
+        حساب کاربری ندارید؟ <a href={u('/register/')}>ثبت‌نام کنید</a>
+      </div>
+    </div>
+  </div>
+</Base>
+
+<script>
+  import { getUser, setUser, toast } from '../lib/store';
+  import { toEnDigits, validatePhone } from '../lib/coupon-engine';
+
+  const BASE = JSON.parse(document.getElementById('nivora-base')?.textContent ?? '""');
+
+  // already logged in? → profile
+  if (getUser()) window.location.href = `${BASE}/profile/`;
+
+  document.getElementById('login-form')?.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const phoneEl = document.getElementById('login-phone') as HTMLInputElement;
+    const passEl = document.getElementById('login-pass') as HTMLInputElement;
+    const phone = toEnDigits(phoneEl.value.trim());
+    let ok = true;
+    const pErr = document.getElementById('login-phone-err') as HTMLElement;
+    const sErr = document.getElementById('login-pass-err') as HTMLElement;
+    pErr.textContent = !validatePhone(phone) ? 'شماره موبایل معتبر وارد کنید' : '';
+    sErr.textContent = passEl.value.length < 6 ? 'رمز ورود باید حداقل ۶ کاراکتر باشد' : '';
+    ok = !pErr.textContent && !sErr.textContent;
+    if (!ok) return;
+
+    // demo auth: match against locally registered users
+    const usersRaw = localStorage.getItem('nivora:users:v1');
+    const users: any[] = usersRaw ? JSON.parse(usersRaw) : [];
+    const found = users.find((u) => u.phone === phone && u.password === passEl.value);
+    if (!found) {
+      sErr.textContent = 'کاربری با این شماره و رمز یافت نشد؛ ابتدا ثبت‌نام کنید.';
+      return;
+    }
+    setUser({ firstName: found.firstName, lastName: found.lastName, phone, email: found.email, createdAt: found.createdAt });
+    toast(`${found.firstName} عزیز، خوش آمدید`);
+    window.location.href = `${BASE}/profile/`;
+  });
+</script>

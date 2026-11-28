@@ -1,0 +1,47 @@
+---
+import Base from '../layouts/Base.astro';
+import Breadcrumbs from '../components/Breadcrumbs.astro';
+import FilterPanel from '../components/FilterPanel.astro';
+import ListingLayout from '../components/ListingLayout.astro';
+import Icon from '../components/Icon.astro';
+import { products, searchProducts } from '../data/products';
+import { toFa } from '../lib/format';
+import { u } from '../lib/urls';
+
+const q = (Astro.url.searchParams.get('q') ?? '').trim();
+const base = q ? searchProducts(q) : products;
+const sorted = [...base].sort((a, b) => b.createdAt - a.createdAt);
+const suggestions = ['مانتو', 'پالتو', 'بافت', 'کیف چرم', 'جین', 'هودی'];
+---
+
+<Base
+  title={q ? `جستجو: ${q} | نیوورا` : 'همه محصولات | نیوورا'}
+  description={q ? `نتایج جستجوی «${q}» در فروشگاه نیوورا` : 'همه محصولات فروشگاه نیوورا با فیلتر و مرتب‌سازی.'}
+>
+  <div class="container">
+    <Breadcrumbs items={[{ label: q ? `جستجو: ${q}` : 'همه محصولات' }]} />
+
+    <div class="page-hero" style="padding: var(--sp-6) var(--sp-5);">
+      <span class="ph-kicker">نتایج جستجو</span>
+      <h1>{q ? `نتایج جستجو برای «${q}»` : 'همه محصولات نیوورا'}</h1>
+      <p>
+        {toFa(sorted.length)} محصول مطابق جستجوی شما پیدا شد.
+        {q && sorted.length === 0 && ' عبارت دیگری را امتحان کنید یا از پیشنهادها استفاده کنید:'}
+      </p>
+      {q && sorted.length === 0 && (
+        <div class="size-row" style="margin-top: var(--sp-4);">
+          {suggestions.map((s) => <a class="chip" href={u(`/search/?q=${encodeURIComponent(s)}`)}>{s}</a>)}
+        </div>
+      )}
+    </div>
+
+    <ListingLayout products={sorted}>
+      <FilterPanel slot="filters" products={sorted.length ? sorted : products} mode="search" />
+    </ListingLayout>
+  </div>
+</Base>
+
+<script>
+  import { initShop } from '../lib/shop-filter';
+  initShop({ mode: 'search', query: new URLSearchParams(window.location.search).get('q') ?? '', pageSize: 12 });
+</script>

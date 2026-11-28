@@ -1,0 +1,603 @@
+---
+import Base from '../../layouts/Base.astro';
+import Breadcrumbs from '../../components/Breadcrumbs.astro';
+import Icon from '../../components/Icon.astro';
+import ProductCarousel from '../../components/ProductCarousel.astro';
+import { u } from '../../lib/urls';
+import { products, getProduct, relatedProducts, complementaryProducts } from '../../data/products';
+import { getCategory, getCategoryName, getSubcategoryName } from '../../data/categories';
+import { formatPrice, toFa, stars } from '../../lib/format';
+import { reviewSamples, reviewsForProduct } from '../../data/commerce';
+import type { Product } from '../../data/types';
+
+export function getStaticPaths() {
+  return products.map((p) => ({ params: { slug: p.slug }, props: { product: p } }));
+}
+
+const { product: p } = Astro.props as { product: Product };
+const catName = getCategoryName(p.categorySlug);
+const subName = getSubcategoryName(p.categorySlug, p.subcategorySlug);
+const oldPrice = p.oldPrice && p.oldPrice > p.price ? p.oldPrice : null;
+const off = oldPrice ? Math.round(((oldPrice - p.price) / oldPrice) * 100) : 0;
+const reviews = reviewsForProduct(p.id);
+const out = p.stock === 0;
+const lowStock = p.stock > 0 && p.stock <= 3;
+
+// rating distribution (deterministic from rating)
+const r = p.rating;
+const dist = [
+  Math.max(1, Math.round((r / 5) * 100) - 4),
+  Math.max(1, Math.round(((r - 0.3) / 5) * 70)),
+  Math.max(1, Math.round(((5 - r) / 5) * 40)),
+  Math.max(0, Math.round(((5 - r) / 5) * 25)),
+  Math.max(0, Math.round(((5 - r) / 5) * 30)),
+];
+
+const productSchema = {
+  '@context': 'https://schema.org',
+  '@type': 'Product',
+  name: p.name,
+  description: p.description,
+  image: p.images.map((i) => i.src),
+  brand: { '@type': 'Brand', name: p.brand },
+  category: `${catName} > ${subName}`,
+  ...(oldPrice
+    ? {
+        offers: {
+          '@type': 'Offer',
+          priceCurrency: 'IRR',
+          price: p.price * 10,
+          availability: out ? 'https://schema.org/OutOfStock' : 'https://schema.org/InStock',
+          itemCondition: 'https://schema.org/NewCondition',
+        },
+      }
+    : {}),
+  aggregateRating: {
+    '@type': 'AggregateRating',
+    ratingValue: r,
+    reviewCount: p.reviewCount,
+    bestRating: 5,
+  },
+};
+
+const breadcrumbSchema = {
+  '@context': 'https://schema.org',
+  '@type': 'BreadcrumbList',
+  itemListElement: [
+    { '@type': 'ListItem', position: 1, name: 'خانه', item: u('/') },
+    { '@type': 'ListItem', position: 2, name: catName, item: u(`/category/${p.categorySlug}/`) },
+    { '@type': 'ListItem', position: 3, name: p.name },
+  ],
+};
+---
+
+<Base
+  title={`${p.name} | خرید از نیوورا`}
+  description={`${p.name} از ${catName} نیوورا؛ ${p.description.slice(0, 90)}… قیمت ${formatPrice(p.price)} تومان، ضمانت اصالت کالا و ۷ روز مهلت بازگشت.`}
+  schema={[productSchema, breadcrumbSchema]}
+>
+  <div class="container pdp">
+    <Breadcrumbs
+      items={[
+        { label: catName, href: `/category/${p.categorySlug}/` },
+        ...(subName !== catName ? [{ label: subName, href: `/category/${p.categorySlug}/` }] : []),
+        { label: p.name },
+      ]}
+    />
+
+    <div class="pdp-layout">
+      <!-- Gallery -->
+      <div class="pdp-gallery">
+        <div class="pdp-main-img" id="pdp-main" role="button" tabindex="0" aria-label="مشاهده تصویر بزرگ">
+          {off > 0 && <span class="badge badge-sale pdp-off-badge">{toFa(off)}٪ تخفیف</span>}
+          <img id="pdp-main-img" src={u(p.images[0].src)} alt={p.images[0].alt} width="900" height="1080" fetchpriority="high" />
+        </div>
+        <div class="pdp-thumbs" id="pdp-thumbs">
+          {p.images.map((im, i) => (
+            <button class={`pdp-thumb ${i === 0 ? 'is-active' : ''}`} data-thumb={u(im.src)} aria-label={`تصویر ${i + 1}`}>
+              <img src={u(im.src)} alt={im.alt} loading="lazy" width="160" height="160" />
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <!-- Info -->
+      <div class="pdp-info">
+        <span class="pc-cat">{catName} · برند {p.brand}</span>
+        <h1>{p.name}</h1>
+
+        <div class="pdp-meta">
+          <span class="pm-rating">
+            <Icon name="star" /> {toFa(r.toFixed(1))} <span>({toFa(p.reviewCount)} نظر)</span>
+          </span>
+          <span>{toFa(p.sold)} فروش موفق</span>
+          <span>کد محصول: {toFa(String(p.id).padStart(5, '0'))}</span>
+        </div>
+
+        <div class="pdp-price-box">
+          <div class="pdp-price-old-line">
+            {oldPrice ? (
+              <span class="price-old"><span class="price-value">{formatPrice(oldPrice)}</span><span class="price-unit">تومان</span></span>
+            ) : <span>قیمت فروش نیوورا</span>}
+            {off > 0 && <span class="badge badge-sale">{toFa(off)}٪ تخفیف ویژه</span>}
+          </div>
+          <div class="pdp-price-main">
+            <span class="price price-lg">
+              <span class="price-value">{formatPrice(p.price)}</span>
+              <span class="price-unit">تومان</span>
+            </span>
+          </div>
+          <div class="pdp-installment">
+            <Icon name="wallet" />
+            <span>پرداخت در ۴ قسط ماهانه بدون سود — اقساطی نیوورا برای سفارش‌های بالای ۳ میلیون تومان</span>
+          </div>
+        </div>
+
+        <!-- Variants -->
+        {p.colors.length > 1 && (
+          <div class="variant-group">
+            <div class="variant-label">
+              رنگ: <span class="v-selected" id="color-selected">{p.colors[0].name}</span>
+              <span class="v-error" id="color-error" style="display:none">انتخاب رنگ الزامی است</span>
+            </div>
+            <div class="color-row" id="color-row" role="radiogroup" aria-label="انتخاب رنگ">
+              {p.colors.map((c, i) => (
+                <button class={`color-chip ${i === 0 ? 'is-active' : ''}`} data-color={c.name} role="radio" aria-checked={i === 0}>
+                  <span class="cc-dot" style={`background:${c.hex}`}></span>
+                  {c.name}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+        {p.colors.length === 1 && (
+          <div class="variant-group">
+            <div class="variant-label">رنگ: <span class="v-selected">{p.colors[0].name}</span></div>
+            <input type="hidden" id="selected-color" value={p.colors[0].name} />
+          </div>
+        )}
+
+        {p.sizes.length > 1 && (
+          <div class="variant-group">
+            <div class="variant-label">
+              سایز: <span class="v-selected" id="size-selected">انتخاب کنید</span>
+              <span class="v-error" id="size-error" style="display:none">برای افزودن به سبد، سایز را انتخاب کنید</span>
+            </div>
+            <div class="size-row" id="size-row" role="radiogroup" aria-label="انتخاب سایز">
+              {p.sizes.map((s) => (
+                <button class="size-chip" data-size={s} role="radio" aria-checked="false">{s}</button>
+              ))}
+            </div>
+          </div>
+        )}
+        {p.sizes.length === 1 && <input type="hidden" id="selected-size" value={p.sizes[0]} />}
+
+        {lowStock && (
+          <div class="coupon-applied" style="background: var(--warning-soft); color: var(--warning);">
+            <Icon name="clock" /> تنها {toFa(p.stock)} عدد در انبار باقی مانده است
+          </div>
+        )}
+        {out && (
+          <div class="coupon-err" style="font-size: var(--fs-body);">
+            این محصول در حال حاضر ناموجود است؛ به‌زودی شامل موجودی بعدی می‌شود.
+          </div>
+        )}
+
+        <div class="pdp-buy-row">
+          <div class="qty-stepper" id="qty-stepper">
+            <button data-qty="inc" aria-label="افزایش تعداد"><Icon name="plus" /></button>
+            <span class="qty-value" id="qty-value">۱</span>
+            <button data-qty="dec" aria-label="کاهش تعداد"><Icon name="minus" /></button>
+          </div>
+          <button class="btn btn-primary btn-lg" id="add-to-cart" {...(out ? { disabled: true } : {})}>
+            <Icon name="cart" />
+            {out ? 'ناموجود' : 'افزودن به سبد خرید'}
+          </button>
+        </div>
+
+        <div class="pdp-actions-mini">
+          <button id="pdp-wish" data-wish-btn aria-pressed="false">
+            <Icon name="heart" />
+            <span id="pdp-wish-label">افزودن به علاقه‌مندی‌ها</span>
+          </button>
+          <button id="pdp-share">
+            <Icon name="share" />
+            اشتراک‌گذاری
+          </button>
+        </div>
+
+        <div class="pdp-services">
+          <div class="pdp-service"><Icon name="truck" /> ارسال اکسپرس تهران در ۲۴ ساعت</div>
+          <div class="pdp-service"><Icon name="shield" /> ضمانت اصالت و کیفیت کالا</div>
+          <div class="pdp-service"><Icon name="return" /> ۷ روز مهلت بازگشت بدون قید</div>
+          <div class="pdp-service"><Icon name="box" /> بسته‌بندی مقاوم و ایمن</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Tabs -->
+    <div class="pdp-tabs">
+      <div class="tabs-bar" role="tablist">
+        <button class="is-active" data-tab="desc" role="tab" aria-selected="true">توضیحات</button>
+        <button data-tab="specs" role="tab" aria-selected="false">مشخصات</button>
+        <button data-tab="reviews" role="tab" aria-selected="false">نظرات کاربران <span class="tab-count">{toFa(p.reviewCount)}</span></button>
+      </div>
+
+      <div class="tab-panel is-active" data-panel="desc" role="tabpanel">
+        <p style="line-height: 2.3; color: var(--ink-2); font-size: var(--fs-body-lg);">{p.description}</p>
+        <p style="line-height: 2.3; color: var(--ink-2);">
+          تمام محصولات نیوورا پیش از ارسال از نظر دوخت، رنگ‌بندی و سایزبندی کنترل کیفی می‌شوند.
+          اگر بعد از دریافت کالا با مشکل کیفیت مواجه شدید، تا ۷ روز فرصت دارید آن را بازگردانید
+          یا با پشتیبانی ما هماهنگ کنید تا بهترین راه‌حل ارائه شود.
+        </p>
+        <div class="review-form" style="margin-top: var(--sp-5); margin-bottom: 0;">
+          <h4>نکته سایز</h4>
+          <p style="margin:0; font-size: var(--fs-small); color: var(--ink-2);">
+            {p.sizeType === 'free'
+              ? 'این محصول فری‌سایز است و تا سایز ۴۴ به‌راحتی اندازه می‌شود.'
+              : 'برای اطمینان از انتخاب سایز، دور سینه و دور کمر خود را با جدول مشخصات مقایسه کنید؛ در صورت تردید، یک سایز بزرگ‌تر را انتخاب نمایید.'}
+          </p>
+        </div>
+      </div>
+
+      <div class="tab-panel" data-panel="specs" role="tabpanel">
+        <table class="spec-table">
+          <tbody>
+            {p.specs.map((s) => (
+              <tr><th>{s.label}</th><td>{s.value}</td></tr>
+            ))}
+            <tr><th>برند</th><td>{p.brand}</td></tr>
+            <tr><th>کشور تولید</th><td>ایران</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="tab-panel" data-panel="reviews" role="tabpanel">
+        <div class="review-summary">
+          <div class="rs-score">
+            <b>{toFa(r.toFixed(1))}</b>
+            <span class="stars">{stars(r)}</span>
+            <span>از {toFa(p.reviewCount)} خریدار</span>
+          </div>
+          <div class="rs-bars">
+            {dist.map((v, i) => (
+              <div class="rs-bar-row">
+                <span class="rbr-label">{toFa(5 - i)} ★</span>
+                <span class="rbr-track"><i style={`width:${v}%`}></i></span>
+                <span>{toFa(v)}٪</span>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        <div id="reviews-list">
+          {reviews.map((rev) => (
+            <div class="review-item">
+              <div class="ri-head">
+                <span class="ri-avatar">{rev.author.slice(0, 1)}</span>
+                <div>
+                  <div class="ri-name">{rev.author}</div>
+                  <div class="ri-meta">{rev.date}</div>
+                </div>
+                <span class="ri-stars">{stars(rev.rating)}</span>
+              </div>
+              <p>{rev.text}</p>
+              {rev.purchased && (
+                <span class="ri-buy"><Icon name="check" /> خریدار واقعی کالا</span>
+              )}
+            </div>
+          ))}
+          <div id="user-reviews"></div>
+        </div>
+
+        <form class="review-form" id="review-form" novalidate>
+          <h4>دیدگاه خود را ثبت کنید</h4>
+          <div class="form-grid form-grid-2">
+            <div class="field">
+              <label for="rv-name">نام شما <span class="req">*</span></label>
+              <input class="input" id="rv-name" placeholder="مثلاً سارا محمدی" />
+              <span class="field-error" id="rv-name-err"></span>
+            </div>
+            <div class="field">
+              <label>امتیاز شما <span class="req">*</span></label>
+              <div class="star-picker" id="rv-stars" role="radiogroup" aria-label="انتخاب امتیاز">
+                {[5, 4, 3, 2, 1].map((v) => (
+                  <button type="button" data-star={v} aria-label={`${v} ستاره`}>★</button>
+                ))}
+              </div>
+              <span class="field-error" id="rv-star-err"></span>
+            </div>
+          </div>
+          <div class="field" style="margin-top: var(--sp-4);">
+            <label for="rv-text">متن دیدگاه <span class="req">*</span></label>
+            <textarea class="textarea" id="rv-text" placeholder="تجربه خود از این محصول را بنویسید…"></textarea>
+            <span class="field-error" id="rv-text-err"></span>
+          </div>
+          <button class="btn btn-primary" type="submit" style="margin-top: var(--sp-4);">ثبت دیدگاه</button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Related -->
+  <div class="container">
+    <ProductCarousel
+      id="row-related"
+      overline="محصولات مرتبط"
+      title="شاید این‌ها را هم بپسندید"
+      linkLabel={`همه ${catName}`}
+      linkHref={`/category/${p.categorySlug}/`}
+      items={relatedProducts(p)}
+    />
+  </div>
+  <div class="container">
+    <ProductCarousel
+      id="row-complement"
+      overline="پیشنهاد مکمل"
+      title="مکمل این خرید"
+      items={complementaryProducts(p, 8)}
+    />
+  </div>
+
+  <!-- Zoom modal -->
+  <div class="modal-root pdp-zoom-modal" id="zoom-modal">
+    <div class="md-backdrop" data-zoom-close></div>
+    <div class="md-panel">
+      <button class="icon-btn" style="position:absolute; top:10px; inset-inline-start:10px; z-index:2; background:#fff;" data-zoom-close aria-label="بستن">
+        <Icon name="close" />
+      </button>
+      <img id="zoom-img" src={u(p.images[0].src)} alt={p.name} />
+    </div>
+  </div>
+
+  <!-- Sticky mobile buy bar -->
+  <div class="pdp-sticky-bar">
+    <div class="psb-price">
+      <span class="psb-label">{oldPrice ? `تا ${toFa(off)}٪ تخفیف` : 'قیمت فروش'}</span>
+      <span class="price"><span class="price-value">{formatPrice(p.price)}</span><span class="price-unit">تومان</span></span>
+    </div>
+    <button class="btn btn-primary" id="add-to-cart-sticky" {...(out ? { disabled: true } : {})}>
+      {out ? 'ناموجود' : 'افزودن به سبد'}
+    </button>
+  </div>
+  <script is:inline type="application/json" id="pdp-payload" set:html={JSON.stringify({
+    id: p.id,
+    slug: p.slug,
+    name: p.name,
+    image: p.images[0]?.src ?? '',
+    price: p.price,
+    oldPrice: p.oldPrice ?? null,
+    stock: p.stock,
+    colors: p.colors.map((c) => c.name),
+    sizes: p.sizes,
+    categoryName: catName,
+  })} />
+</Base>
+
+<script>
+  import { addToCart, toast, toggleWishlist, isInWishlist, pushRecent, cartKeyOf } from '../../lib/store';
+
+  const BASE = JSON.parse(document.getElementById('nivora-base')?.textContent ?? '""');
+  const payload = JSON.parse(document.getElementById('pdp-payload')?.textContent ?? '{}');
+
+  let selectedColor = payload.colors[0] ?? '';
+  let selectedSize = '';
+  let qty = 1;
+  const sizeRequired = payload.sizes.length > 1;
+
+  /* recently viewed */
+  pushRecent({ productId: payload.id, slug: payload.slug, name: payload.name, image: payload.image, price: payload.price });
+
+  /* gallery */
+  const mainImg = document.getElementById('pdp-main-img') as HTMLImageElement;
+  document.querySelectorAll<HTMLElement>('[data-thumb]').forEach((t) => {
+    t.addEventListener('click', () => {
+      document.querySelectorAll('[data-thumb]').forEach((x) => x.classList.remove('is-active'));
+      t.classList.add('is-active');
+      mainImg.classList.add('is-fading');
+      window.setTimeout(() => {
+        mainImg.src = t.dataset.thumb ?? '';
+        mainImg.classList.remove('is-fading');
+      }, 140);
+    });
+  });
+  const zoomModal = document.getElementById('zoom-modal');
+  const zoomImg = document.getElementById('zoom-img');
+  const openZoom = () => { if (zoomModal) { zoomModal.classList.add('is-open'); if (zoomImg) zoomImg.src = mainImg.src; document.body.style.overflow = 'hidden'; } };
+  const closeZoom = () => { zoomModal?.classList.remove('is-open'); document.body.style.overflow = ''; };
+  document.getElementById('pdp-main')?.addEventListener('click', openZoom);
+  document.getElementById('pdp-main')?.addEventListener('keydown', (e) => { if (e.key === 'Enter') openZoom(); });
+  zoomModal?.querySelectorAll('[data-zoom-close]').forEach((el) => el.addEventListener('click', closeZoom));
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeZoom(); });
+
+  /* variants */
+  const colorRow = document.getElementById('color-row');
+  colorRow?.querySelectorAll<HTMLElement>('[data-color]').forEach((chip) => {
+    chip.addEventListener('click', () => {
+      colorRow.querySelectorAll('.color-chip').forEach((c) => { c.classList.remove('is-active'); c.setAttribute('aria-checked', 'false'); });
+      chip.classList.add('is-active');
+      chip.setAttribute('aria-checked', 'true');
+      selectedColor = chip.dataset.color ?? '';
+      const sel = document.getElementById('color-selected');
+      if (sel) sel.textContent = selectedColor;
+      const err = document.getElementById('color-error');
+      if (err) err.style.display = 'none';
+    });
+  });
+
+  const sizeRow = document.getElementById('size-row');
+  sizeRow?.querySelectorAll<HTMLElement>('[data-size]').forEach((chip) => {
+    chip.addEventListener('click', () => {
+      sizeRow.querySelectorAll('.size-chip').forEach((c) => { c.classList.remove('is-active'); c.setAttribute('aria-checked', 'false'); });
+      chip.classList.add('is-active');
+      chip.setAttribute('aria-checked', 'true');
+      selectedSize = chip.dataset.size ?? '';
+      const sel = document.getElementById('size-selected');
+      if (sel) sel.textContent = selectedSize;
+      const err = document.getElementById('size-error');
+      if (err) err.style.display = 'none';
+      if (sizeRow) sizeRow.classList.remove('shake');
+    });
+  });
+
+  /* qty */
+  const qtyValue = document.getElementById('qty-value');
+  const decBtn = document.querySelector('[data-qty="dec"]') as HTMLButtonElement | null;
+  const incBtn = document.querySelector('[data-qty="inc"]') as HTMLButtonElement | null;
+  const refreshQty = () => {
+    if (qtyValue) qtyValue.textContent = qty.toLocaleString('fa-IR');
+    if (decBtn) decBtn.disabled = qty <= 1;
+    if (incBtn) incBtn.disabled = qty >= payload.stock;
+  };
+  incBtn?.addEventListener('click', () => {
+    if (qty >= payload.stock) { toast('بیشتر از موجودی انبار نمی‌توانید سفارش دهید', 'error'); return; }
+    qty++; refreshQty();
+  });
+  decBtn?.addEventListener('click', () => { qty = Math.max(1, qty - 1); refreshQty(); });
+  refreshQty();
+
+  /* add to cart */
+  const doAdd = () => {
+    if (payload.stock <= 0) return;
+    if (payload.colors.length > 1 && !selectedColor) {
+      const err = document.getElementById('color-error');
+      if (err) { err.style.display = ''; err.classList.remove('shake'); void err.offsetWidth; err.classList.add('shake'); }
+      return;
+    }
+    if (sizeRequired && !selectedSize) {
+      const err = document.getElementById('size-error');
+      if (err) { err.style.display = ''; err.classList.remove('shake'); void err.offsetWidth; err.classList.add('shake'); }
+      sizeRow?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      return;
+    }
+    const res = addToCart({
+      productId: payload.id,
+      slug: payload.slug,
+      name: payload.name,
+      image: payload.image,
+      price: payload.price,
+      oldPrice: payload.oldPrice,
+      qty,
+      maxQty: payload.stock,
+      color: selectedColor || payload.colors[0],
+      size: selectedSize || payload.sizes[0],
+    });
+    if (res.ok) {
+      toast(`${qty.toLocaleString('fa-IR')} عدد به سبد خرید اضافه شد`);
+      (document.getElementById('cart-open') as HTMLElement | null)?.click();
+    } else if (res.reason) {
+      toast(res.reason, 'error');
+    }
+  };
+  document.getElementById('add-to-cart')?.addEventListener('click', doAdd);
+  document.getElementById('add-to-cart-sticky')?.addEventListener('click', doAdd);
+
+  /* wishlist */
+  const wishBtn = document.getElementById('pdp-wish');
+  const syncWish = () => {
+    const active = isInWishlist(payload.id);
+    wishBtn?.classList.toggle('is-active', active);
+    wishBtn?.setAttribute('aria-pressed', String(active));
+    const label = document.getElementById('pdp-wish-label');
+    if (label) label.textContent = active ? 'در علاقه‌مندی‌ها' : 'افزودن به علاقه‌مندی‌ها';
+  };
+  syncWish();
+  document.addEventListener('nivora:wishlist-changed', syncWish);
+  wishBtn?.addEventListener('click', () => {
+    const added = toggleWishlist({
+      productId: payload.id,
+      slug: payload.slug,
+      name: payload.name,
+      image: payload.image,
+      price: payload.price,
+      oldPrice: payload.oldPrice,
+      categoryName: payload.categoryName,
+      inStock: payload.stock > 0,
+    });
+    toast(added ? 'به علاقه‌مندی‌ها اضافه شد' : 'از علاقه‌مندی‌ها حذف شد', added ? 'success' : 'info');
+  });
+
+  /* share */
+  document.getElementById('pdp-share')?.addEventListener('click', async () => {
+    const url = window.location.href;
+    const data = { title: payload.name, url };
+    if (navigator.share) {
+      try { await navigator.share(data); } catch { /* canceled */ }
+    } else {
+      await navigator.clipboard.writeText(url);
+      toast('لینک محصول کپی شد', 'info');
+    }
+  });
+
+  /* tabs */
+  document.querySelectorAll<HTMLElement>('[data-tab]').forEach((tab) => {
+    tab.addEventListener('click', () => {
+      document.querySelectorAll('[data-tab]').forEach((t) => { t.classList.remove('is-active'); (t as HTMLElement).setAttribute('aria-selected', 'false'); });
+      tab.classList.add('is-active');
+      tab.setAttribute('aria-selected', 'true');
+      document.querySelectorAll('[data-panel]').forEach((pnl) => pnl.classList.toggle('is-active', (pnl as HTMLElement).dataset.panel === tab.dataset.tab));
+    });
+  });
+
+  /* review form */
+  let rating = 0;
+  const starBtns = document.querySelectorAll<HTMLElement>('#rv-stars [data-star]');
+  const paintStars = () => starBtns.forEach((b) => b.classList.toggle('is-on', Number(b.dataset.star) <= rating));
+  starBtns.forEach((b) => b.addEventListener('click', () => { rating = Number(b.dataset.star); paintStars(); document.getElementById('rv-star-err')!.textContent = ''; }));
+  document.getElementById('review-form')?.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const nameEl = document.getElementById('rv-name') as HTMLInputElement;
+    const textEl = document.getElementById('rv-text') as HTMLTextAreaElement;
+    let ok = true;
+    if (!nameEl.value.trim()) { document.getElementById('rv-name-err')!.textContent = 'نام را وارد کنید'; ok = false; } else document.getElementById('rv-name-err')!.textContent = '';
+    if (!rating) { document.getElementById('rv-star-err')!.textContent = 'امتیاز را انتخاب کنید'; ok = false; } else document.getElementById('rv-star-err')!.textContent = '';
+    if (textEl.value.trim().length < 10) { document.getElementById('rv-text-err')!.textContent = 'متن دیدگاه باید حداقل ۱۰ نویسه باشد'; ok = false; } else document.getElementById('rv-text-err')!.textContent = '';
+    if (!ok) return;
+    const KEY = `nivora:reviews:v1`;
+    const all = JSON.parse(localStorage.getItem(KEY) ?? '{}');
+    (all[payload.id] = all[payload.id] ?? []).unshift({
+      author: nameEl.value.trim(),
+      rating,
+      text: textEl.value.trim(),
+      date: new Intl.DateTimeFormat('fa-IR-u-ca-persian', { year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date()),
+      purchased: false,
+    });
+    localStorage.setItem(KEY, JSON.stringify(all));
+    e.preventDefault;
+    toast('دیدگاه شما ثبت شد؛ پس از تایید نمایش داده می‌شود');
+    nameEl.value = ''; textEl.value = ''; rating = 0; paintStars();
+    renderUserReviews();
+  });
+
+  function renderUserReviews(): void {
+    const all = JSON.parse(localStorage.getItem('nivora:reviews:v1') ?? '{}');
+    const list: any[] = all[payload.id] ?? [];
+    const box = document.getElementById('user-reviews');
+    if (!box || !list.length) return;
+    box.innerHTML = list
+      .map(
+        (rev: any) => `<div class="review-item">
+          <div class="ri-head">
+            <span class="ri-avatar">${String(rev.author).slice(0, 1)}</span>
+            <div><div class="ri-name">${rev.author}</div><div class="ri-meta">${rev.date}</div></div>
+            <span class="ri-stars">${'★★★★★'.slice(0, rev.rating)}${'☆☆☆☆☆'.slice(0, 5 - rev.rating)}</span>
+          </div>
+          <p>${rev.text}</p>
+        </div>`,
+      )
+      .join('');
+  }
+  renderUserReviews();
+
+  void cartKeyOf;
+</script>
+
+<style>
+  .shake {
+    animation: shakeX 300ms ease;
+  }
+  @keyframes shakeX {
+    25% { transform: translateX(4px); }
+    75% { transform: translateX(-4px); }
+  }
+</style>

@@ -1,0 +1,110 @@
+---
+import Icon from './Icon.astro';
+import { categories, brandColorMap } from '../data/categories';
+import { sizeGroups } from '../data/categories';
+import type { Product, Category } from '../data/types';
+import { toFa, formatPrice } from '../lib/format';
+
+interface Props {
+  products: Product[];
+  mode: 'shop' | 'category' | 'search';
+  category?: Category;
+}
+const { products, mode, category } = Astro.props;
+const PRICE_CAP = 5000000;
+
+const colorUnion = [...new Set(products.flatMap((p) => p.colors.map((c) => c.name)))].slice(0, 10);
+const sizeUnion = [...new Set(products.flatMap((p) => p.sizes))];
+const showSizes = sizeUnion.length > 1;
+---
+
+<aside class="filters-panel" id="filters-panel" aria-label="فیلتر محصولات">
+  <div class="fp-title">
+    <h3><Icon name="filter" /> فیلترها</h3>
+    <button class="icon-btn" id="filters-close" aria-label="بستن فیلترها"><Icon name="close" /></button>
+  </div>
+
+  {(mode === 'shop' || mode === 'search') && (
+    <div class="fp-group">
+      <div class="fp-label">دسته‌بندی</div>
+      <div class="fp-checks">
+        {categories.map((cat) => {
+          const count = products.filter((p) => p.categorySlug === cat.slug).length;
+          return (
+            <label class="fp-check">
+              <span data-cat-label={cat.slug}>{cat.name} <span class="fc-count">({toFa(count)})</span></span>
+              <input type="checkbox" data-cat-check={cat.slug} />
+            </label>
+          );
+        })}
+      </div>
+    </div>
+  )}
+
+  {mode === 'category' && category && (
+    <div class="fp-group">
+      <div class="fp-label">زیرمجموعه {category.name}</div>
+      <div class="size-row">
+        {category.subcategories.map((sub) => {
+          const count = products.filter((p) => p.subcategorySlug === sub.slug).length;
+          return <button class="chip" data-sub-chip={sub.slug}>{sub.name} <span class="fc-count">{toFa(count)}</span></button>;
+        })}
+      </div>
+    </div>
+  )}
+
+  <div class="fp-group">
+    <div class="fp-label">محدوده قیمت <button class="fp-clear" id="price-clear">حذف</button></div>
+    <div class="price-range">
+      <div class="range-slider">
+        <span class="rs-track"></span>
+        <span class="rs-fill" id="range-fill"></span>
+        <input type="range" id="range-min" min="0" max={PRICE_CAP} step="50000" value="0" aria-label="کمترین قیمت" />
+        <input type="range" id="range-max" min="0" max={PRICE_CAP} step="50000" value={PRICE_CAP} aria-label="بیشترین قیمت" />
+      </div>
+      <div class="price-inputs">
+        <input class="input" id="price-min-input" inputmode="numeric" placeholder="از (تومان)" />
+        <span class="pi-sep">تا</span>
+        <input class="input" id="price-max-input" inputmode="numeric" placeholder={formatPrice(PRICE_CAP)} />
+      </div>
+    </div>
+  </div>
+
+  {colorUnion.length > 1 && (
+    <div class="fp-group">
+      <div class="fp-label">رنگ</div>
+      <div class="swatch-row">
+        {colorUnion.map((name) => (
+          <button class="swatch" data-swatch={name} style={`background:${brandColorMap[name] ?? '#999'}`} aria-label={`رنگ ${name}`} title={name}>
+            <span class="sw-check"><Icon name="check" /></span>
+          </button>
+        ))}
+      </div>
+    </div>
+  )}
+
+  {showSizes && (
+    <div class="fp-group">
+      <div class="fp-label">سایز</div>
+      <div class="size-row">
+        {sizeUnion.map((s) => <button class="size-chip" data-size-chip={s}>{s}</button>)}
+      </div>
+    </div>
+  )}
+
+  <div class="fp-group">
+    <div class="fp-label">وضعیت</div>
+    <div class="fp-checks">
+      <label class="fp-check"><span>فقط محصولات موجود</span><input type="checkbox" id="filter-instock" /></label>
+      <label class="fp-check"><span>فقط تخفیف‌دارها</span><input type="checkbox" id="filter-sale" /></label>
+    </div>
+  </div>
+
+  <div style="margin-top: var(--sp-4);">
+    <button class="btn btn-outline btn-sm" id="filters-clear-all">حذف همه فیلترها</button>
+  </div>
+
+  <div class="fp-actions-mobile">
+    <button class="btn btn-primary btn-block" id="filters-apply-mobile">اعمال فیلترها</button>
+  </div>
+</aside>

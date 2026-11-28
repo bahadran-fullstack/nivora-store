@@ -1,0 +1,27 @@
+---
+import Base from '../layouts/Base.astro';
+import Breadcrumbs from '../components/Breadcrumbs.astro';
+import ProductCard from '../components/ProductCard.astro';
+import Countdown from '../components/Countdown.astro';
+import { u } from '../lib/urls';
+import { discountedProducts } from '../data/products';
+---
+
+<Base title="پیشنهاد شگفت‌انگیز | نیوورا" description="تخفیف‌های هفته نیوورا روی محصولات منتخب؛ تا ۲۵٪ کاهش قیمت با موجودی محدود.">
+  <div class="container">
+    <Breadcrumbs items={[{ label: 'پیشنهاد شگفت‌انگیز' }]} />
+
+    <div class="offers-hero">
+      <div>
+        <span class="sh-overline">فرصت محدود</span>
+        <h1>پیشنهاد شگفت‌انگیز نیوورا</h1>
+        <p>تخفیف‌های واقعی روی منتخب کالکشن؛ با اتمام موجودی هر محصول، تخفیف آن تمام می‌شود.</p>
+      </div>
+      <Countdown target="2026-12-10T23:59:59+03:30" />
+    </div>
+
+    <div class="product-grid" style="margin-top: var(--sp-6);">
+      {discountedProducts().map((p) => <ProductCard product={p} offer />)}
+    </div>
+  </div>
+</Base>

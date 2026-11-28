@@ -1,0 +1,50 @@
+---
+import Icon from './Icon.astro';
+import { u } from '../lib/urls';
+interface Props {
+  active: string;
+}
+const { active } = Astro.props;
+---
+
+<aside class="profile-nav">
+  <div class="pn-user">
+    <span class="pn-avatar" data-pn-initial>ن</span>
+    <div>
+      <div class="pn-name" data-pn-name>کاربر نیوورا</div>
+      <div class="pn-phone" data-pn-phone>—</div>
+    </div>
+  </div>
+  <nav>
+    <a href={u('/profile/')} class={active === 'index' ? 'is-active' : ''}><Icon name="user" /> مشاهده حساب کاربری</a>
+    <a href={u('/profile/orders/')} class={active === 'orders' ? 'is-active' : ''}><Icon name="orders" /> سفارش‌های من <span class="pn-badge" data-orders-count style="display:none">۰</span></a>
+    <a href={u('/wishlist/')} class={active === 'wishlist' ? 'is-active' : ''}><Icon name="heart" /> علاقه‌مندی‌ها</a>
+    <a href={u('/order-tracking/')}><Icon name="pin" /> پیگیری سفارش</a>
+    <button class="btn btn-outline btn-sm pn-logout" id="pn-logout">خروج از حساب کاربری</button>
+  </nav>
+</aside>
+
+<script>
+  import { getUser, getOrders, setUser, toast, EVT } from '../lib/store';
+  const fa = (s: string | number) => String(s).replace(/[0-9]/g, (d) => '۰۱۲۳۴۵۶۷۸۹'[Number(d)]);
+  const user = getUser();
+  if (user) {
+    document.querySelector('[data-pn-name]')!.textContent = `${user.firstName} ${user.lastName}`;
+    document.querySelector('[data-pn-phone]')!.textContent = fa(user.phone);
+    document.querySelector('[data-pn-initial]')!.textContent = user.firstName.slice(0, 1);
+  }
+  const badge = document.querySelector('[data-orders-count]') as HTMLElement;
+  const renderBadge = () => {
+    const n = getOrders().length;
+    badge.textContent = fa(n);
+    badge.style.display = n ? '' : 'none';
+  };
+  renderBadge();
+  document.addEventListener(EVT.cart, renderBadge); // cheap refresh hook
+
+  document.getElementById('pn-logout')?.addEventListener('click', () => {
+    setUser(null);
+    toast('از حساب کاربری خارج شدید', 'info');
+    window.location.href = `${JSON.parse(document.getElementById('nivora-base')?.textContent ?? '""')}/`;
+  });
+</script>

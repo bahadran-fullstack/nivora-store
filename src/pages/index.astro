@@ -1,0 +1,111 @@
+---
+import Base from '../layouts/Base.astro';
+import HeroSlider from '../components/HeroSlider.astro';
+import CategoryTiles from '../components/CategoryTiles.astro';
+import ProductCarousel from '../components/ProductCarousel.astro';
+import ProductCard from '../components/ProductCard.astro';
+import PromoBanners from '../components/PromoBanners.astro';
+import TrustBadges from '../components/TrustBadges.astro';
+import Countdown from '../components/Countdown.astro';
+import Icon from '../components/Icon.astro';
+import { u } from '../lib/urls';
+import { products, discountedProducts, newestProducts, bestSellers } from '../data/products';
+import { site } from '../data/site';
+import { toFa, formatPrice } from '../lib/format';
+
+const OFFER_END = '2026-12-10T23:59:59+03:30';
+const offers = discountedProducts(8);
+---
+
+<Base title={`${site.name} | ${site.nameEn} — بوتیک آنلاین مد و پوشاک`} description={site.description}>
+  <HeroSlider />
+
+  <CategoryTiles />
+
+  <!-- Special offers -->
+  <section class="section container">
+    <div class="offers-hero">
+      <div>
+        <span class="sh-overline" style="color:#f4d9be;">فرصت محدود</span>
+        <h1>پیشنهاد شگفت‌انگیز نیوورا</h1>
+        <p>تخفیف‌های هفته روی منتخب کالکشن؛ تا پایان شمارش معکوس</p>
+      </div>
+      <Countdown target={OFFER_END} />
+    </div>
+    <div class="product-grid" style="margin-top: var(--sp-5);">
+      {offers.slice(0, 4).map((p) => <ProductCard product={p} offer />)}
+    </div>
+  </section>
+
+  <ProductCarousel
+    id="row-newest"
+    overline="تازه‌رسیدها"
+    title="جدیدترین محصولات"
+    desc="این هفته به نیوورا اضافه شده‌اند"
+    linkLabel="مشاهده همه"
+    linkHref="/shop/?sort=newest"
+    items={newestProducts(10)}
+  />
+
+  <PromoBanners />
+
+  <ProductCarousel
+    id="row-best"
+    overline="انتخاب مشتریان"
+    title="پرفروش‌ترین محصولات"
+    desc="محبوب‌ترین‌ها بر اساس خریدهای واقعی"
+    linkLabel="مشاهده همه"
+    linkHref="/shop/?sort=most_purchased"
+    items={bestSellers(10)}
+  />
+
+  <TrustBadges />
+
+  <ProductCarousel
+    id="row-offers"
+    overline="کاهش قیمت"
+    title="تخفیف‌دارهای امروز"
+    desc="قیمت‌های به‌روز شده در ۲۴ ساعت گذشته"
+    linkLabel="همه تخفیف‌ها"
+    linkHref="/special-offers/"
+    items={discountedProducts(10)}
+  />
+
+  <!-- Recently viewed (client-side) -->
+  <section class="section container" id="recent-section" style="display:none;">
+    <div class="section-head">
+      <div class="sh-side">
+        <span class="sh-overline">ادامه بدهید</span>
+        <h2>بازدیدهای اخیر شما</h2>
+      </div>
+    </div>
+    <div class="carousel-row" id="recent-row"></div>
+  </section>
+
+  <script>
+    import { getRecent, EVT } from '../lib/store';
+    const BASE = JSON.parse(document.getElementById('nivora-base')?.textContent ?? '""');
+    const section = document.getElementById('recent-section') as HTMLElement;
+    const row = document.getElementById('recent-row') as HTMLElement;
+    const fa = (s: string | number) => String(s).replace(/[0-9]/g, (d) => '۰۱۲۳۴۵۶۷۸۹'[Number(d)]);
+    const fmt = (n: number) => fa(n.toLocaleString('en-US').replace(/,/g, '٬'));
+    const render = () => {
+      const items = getRecent();
+      if (!items.length) return;
+      section.style.display = '';
+      row.innerHTML = items
+        .map(
+          (i) => `<a class="recent-card" href="${BASE}/product/${i.slug}/" style="background:var(--surface);border:1px solid var(--border);border-radius:var(--r-lg);overflow:hidden;display:flex;flex-direction:column;">
+            <img src="${BASE}${i.image}" alt="${i.name}" loading="lazy" style="aspect-ratio:5/6;object-fit:cover;width:100%;" width="220" height="264"/>
+            <span style="padding:10px 14px 14px;display:flex;flex-direction:column;gap:4px;">
+              <b style="font-size:var(--fs-small);line-height:1.7;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;">${i.name}</b>
+              <span style="font-size:var(--fs-caption);font-weight:700;color:var(--primary);">${fmt(i.price)} تومان</span>
+            </span>
+          </a>`,
+        )
+        .join('');
+    };
+    render();
+    document.addEventListener(EVT.recent, render);
+  </script>
+</Base>

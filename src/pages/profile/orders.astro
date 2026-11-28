@@ -1,0 +1,105 @@
+---
+import Base from '../../layouts/Base.astro';
+import Breadcrumbs from '../../components/Breadcrumbs.astro';
+import ProfileNav from '../../components/ProfileNav.astro';
+import { u } from '../../lib/urls';
+---
+
+<Base title="سفارش‌های من | نیوورا" description="لیست سفارش‌های ثبت‌شده شما در نیوورا" noindex>
+  <div class="container">
+    <Breadcrumbs items={[{ label: 'حساب کاربری', href: '/profile/' }, { label: 'سفارش‌های من' }]} />
+
+    <div class="profile-layout">
+      <ProfileNav active="orders" />
+      <div class="panel-card">
+        <h2>سفارش‌های من</h2>
+        <div id="orders-list"></div>
+      </div>
+    </div>
+  </div>
+</Base>
+
+<script>
+  import { getOrders, findOrder, statusLabelFa, toast } from '../../lib/store';
+  const fa = (s: string | number) => String(s).replace(/[0-9]/g, (d) => '۰۱۲۳۴۵۶۷۸۹'[Number(d)]);
+  const fmt = (n: number) => fa(n.toLocaleString('en-US').replace(/,/g, '٬'));
+  const BASE = JSON.parse(document.getElementById('nivora-base')?.textContent ?? '""');
+
+  const listEl = document.getElementById('orders-list') as HTMLElement;
+
+  const statusBadge = (status: string) => {
+    const map: Record<string, string> = {
+      submitted: 'badge-soft',
+      processing: 'badge-warn',
+      shipped: 'badge-soft',
+      delivered: 'badge-ok',
+      canceled: 'badge-err',
+    };
+    return `<span class="badge ${map[status] ?? 'badge-soft'}">${statusLabelFa(status as any)}</span>`;
+  };
+
+  function render(): void {
+    const orders = getOrders();
+    if (!orders.length) {
+      listEl.innerHTML = `
+        <div class="empty-state" style="padding: var(--sp-8) var(--sp-4);">
+          <span class="es-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M6 4h9l3 3v13H6V4Z"/><path d="M9 10h6M9 13.5h6M9 17h3.5"/></svg>
+          </span>
+          <h3>هنوز سفارشی ثبت نکرده‌اید</h3>
+          <p>اولین خرید خود را از کالکشن نیوورا تجربه کنید؛ سفارش‌های شما در همین صفحه قابل مشاهده خواهد بود.</p>
+          <a class="btn btn-primary" href="${BASE}/shop/">شروع خرید</a>
+        </div>`;
+      return;
+    }
+    listEl.innerHTML = orders
+      .map((o) => {
+        const dateFa = new Intl.DateTimeFormat('fa-IR-u-ca-persian', { year: 'numeric', month: 'long', day: 'numeric' }).format(new Date(o.createdAt));
+        return `
+        <div class="order-card" data-code="${o.code}">
+          <div class="oc-head">
+            <span class="oc-code">${o.code}</span>
+            <span class="oc-date">${dateFa}</span>
+            ${statusBadge(o.status)}
+          </div>
+          <div class="oc-items-preview">
+            ${o.items.slice(0, 4).map((i) => `<img src="${BASE}${i.image}" alt="${i.name}" loading="lazy" width="48" height="58"/>`).join('')}
+            ${o.items.length > 4 ? `<span class="oc-more">+${fa(o.items.length - 4)}</span>` : ''}
+          </div>
+          <div class="oc-foot">
+            <span class="oc-total">مبلغ سفارش: <b>${fmt(o.total)} تومان</b></span>
+            <button class="oc-details-btn" aria-expanded="false">جزئیات سفارش
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="m6 9 6 6 6-6"/></svg>
+            </button>
+          </div>
+          <div class="oc-details">
+            ${o.items
+              .map(
+                (i) => `<div class="od-row"><span>${i.name}${i.color ? ` · رنگ ${i.color}` : ''}${i.size ? ` · سایز ${i.size}` : ''} × ${fa(i.qty)}</span><b>${fmt(i.price * i.qty)} تومان</b></div>`,
+              )
+              .join('')}
+            ${o.itemsDiscount ? `<div class="od-row"><span>تخفیف محصولات</span><b>${fmt(o.itemsDiscount)} تومان</b></div>` : ''}
+            ${o.couponCode ? `<div class="od-row"><span>کد تخفیف ${o.couponCode}</span><b>${fmt(o.couponDiscount)} تومان</b></div>` : ''}
+            <div class="od-row"><span>هزینه ارسال (${o.shipping.methodName})</span><b>${o.shippingPrice === 0 ? 'رایگان' : fmt(o.shippingPrice) + ' تومان'}</b></div>
+            ${o.packagingPrice ? `<div class="od-row"><span>بسته‌بندی هدیه</span><b>${fmt(o.packagingPrice)} تومان</b></div>` : ''}
+            <div class="od-row total"><span>مبلغ نهایی</span><b>${fmt(o.total)} تومان</b></div>
+            <div class="od-row"><span>آدرس تحویل</span><span style="text-align:left;">${o.address.province}، ${o.address.city} — ${o.address.line}</span></div>
+            <div class="od-row"><span>کد رهگیری پستی</span><b style="direction:ltr;">${(o as any).trackingCode ?? '—'}</b></div>
+          </div>
+        </div>`;
+      })
+      .join('');
+
+    listEl.querySelectorAll('.order-card').forEach((card) => {
+      const btn = card.querySelector('.oc-details-btn') as HTMLElement;
+      const panel = card.querySelector('.oc-details') as HTMLElement;
+      btn.addEventListener('click', () => {
+        const open = panel.classList.toggle('is-open');
+        btn.setAttribute('aria-expanded', String(open));
+      });
+    });
+  }
+  render();
+
+  void findOrder; void toast;
+</script>

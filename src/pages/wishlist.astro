@@ -1,0 +1,80 @@
+---
+import Base from '../layouts/Base.astro';
+import Breadcrumbs from '../components/Breadcrumbs.astro';
+import Icon from '../components/Icon.astro';
+import { u } from '../lib/urls';
+---
+
+<Base title="لیست علاقه‌مندی‌ها | نیوورا" description="محصولات مورد علاقه شما در نیوورا" noindex>
+  <div class="container">
+    <Breadcrumbs items={[{ label: 'علاقه‌مندی‌ها' }]} />
+    <h1 style="font-size: var(--fs-h1); margin: var(--sp-5) 0 var(--sp-6);">لیست علاقه‌مندی‌ها</h1>
+
+    <div class="product-grid" id="wishlist-grid"></div>
+
+    <div id="wishlist-empty">
+      <div class="empty-state">
+        <span class="es-icon"><Icon name="heart" /></span>
+        <h3>لیست علاقه‌مندی‌های شما خالی است</h3>
+        <p>روی آیکون قلب هر محصول بزنید تا اینجا ذخیره شود؛ لیست شما حتی پس از بستن مرورگر باقی می‌ماند.</p>
+        <a class="btn btn-primary" href={u('/shop/')}>دیدن محصولات</a>
+      </div>
+    </div>
+  </div>
+</Base>
+
+<script>
+  import { getWishlist, addToCart, removeFromWishlist, toast, EVT } from '../lib/store';
+  const BASE = JSON.parse(document.getElementById('nivora-base')?.textContent ?? '""');
+  const grid = document.getElementById('wishlist-grid') as HTMLElement;
+  const emptyEl = document.getElementById('wishlist-empty') as HTMLElement;
+
+  function render(): void {
+    const items = getWishlist();
+    emptyEl.style.display = items.length ? 'none' : '';
+    grid.style.display = items.length ? '' : 'none';
+    grid.innerHTML = items
+      .map(
+        (i) => `<div class="product-card">
+          <div class="pc-media">
+            <a href="${BASE}/product/${i.slug}/"><img src="${BASE}${i.image}" alt="${i.name}" loading="lazy" width="400" height="480"/></a>
+            <button class="pc-wish is-active" data-remove="${i.productId}" aria-label="حذف از علاقه‌مندی‌ها">
+              <svg viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1.8"><path d="M12 20.5S3.5 15 3.5 9.2A4.8 4.8 0 0 1 12 6.4a4.8 4.8 0 0 1 8.5 2.8C20.5 15 12 20.5 12 20.5Z"/></svg>
+            </button>
+          </div>
+          <div class="pc-body">
+            <span class="pc-cat">${i.categoryName}</span>
+            <h3 class="pc-title"><a href="${BASE}/product/${i.slug}/">${i.name}</a></h3>
+            <div class="price-row" style="justify-content:flex-start;">
+              ${i.oldPrice ? `<span class="price-old"><span class="price-value">${i.oldPrice.toLocaleString('fa-IR')}</span></span>` : ''}
+              <span class="price"><span class="price-value">${i.price.toLocaleString('fa-IR')}</span><span class="price-unit">تومان</span></span>
+            </div>
+            <div class="pc-footer" style="justify-content:stretch;">
+              <button class="btn ${i.inStock ? 'btn-primary' : 'btn-light'} btn-sm btn-block" data-move="${i.productId}" ${i.inStock ? '' : 'disabled'}>
+                ${i.inStock ? 'انتخاب و افزودن به سبد' : 'ناموجود'}
+              </button>
+            </div>
+          </div>
+        </div>`,
+      )
+      .join('');
+
+    grid.querySelectorAll('[data-remove]').forEach((btn) =>
+      btn.addEventListener('click', () => {
+        removeFromWishlist(Number((btn as HTMLElement).dataset.remove));
+        toast('از علاقه‌مندی‌ها حذف شد', 'info');
+        render();
+      }),
+    );
+    grid.querySelectorAll('[data-move]').forEach((btn) =>
+      btn.addEventListener('click', () => {
+        const id = Number((btn as HTMLElement).dataset.move);
+        const item = getWishlist().find((w) => w.productId === id);
+        if (!item || !item.inStock) return;
+        window.location.href = `${BASE}/product/${item.slug}/`;
+      }),
+    );
+  }
+  render();
+  document.addEventListener(EVT.wishlist, render);
+</script>

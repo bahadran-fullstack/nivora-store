@@ -1,0 +1,23 @@
+---
+import Icon from './Icon.astro';
+import { u } from '../lib/urls';
+import { categories } from '../data/categories';
+import { products } from '../data/products';
+import SectionHead from './SectionHead.astro';
+---
+
+<section class="section container">
+  <SectionHead overline="دنیای نیوورا" title="خرید بر اساس دسته‌بندی" linkLabel="همه دسته‌بندی‌ها" linkHref="/category/" />
+  <div class="cat-tiles">
+    {categories.map((cat) => (
+      <a class="cat-tile" href={u(`/category/${cat.slug}/`)}>
+        <img src={u(cat.image)} alt={`دسته ${cat.name}`} loading="lazy" width="640" height="640" />
+        <span class="cat-arrow"><Icon name="arrow-left" /></span>
+        <span class="cat-label">
+          <b>{cat.name}</b>
+          <span>{products.filter((p) => p.categorySlug === cat.slug).length.toLocaleString('fa-IR')} محصول</span>
+        </span>
+      </a>
+    ))}
+  </div>
+</section>

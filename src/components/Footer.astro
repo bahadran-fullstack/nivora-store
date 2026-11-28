@@ -1,0 +1,95 @@
+---
+import Logo from './Logo.astro';
+import Icon from './Icon.astro';
+import { u } from '../lib/urls';
+import { site, footerQuickLinks, footerGuideLinks } from '../data/site';
+import { categories } from '../data/categories';
+---
+
+<footer class="site-footer">
+  <div class="container">
+    <div class="footer-cta">
+      <div class="fc-copy">
+        <h3>اول از همه باخبر شوید</h3>
+        <p>با عضویت در خبرنامه، جدیدترین کالکشن‌ها و کدهای تخفیف فصلی را زودتر از همه دریافت کنید.</p>
+      </div>
+      <form class="newsletter-form" id="newsletter-form" novalidate>
+        <input type="email" class="input" id="newsletter-email" placeholder="ایمیل شما…" aria-label="ایمیل برای خبرنامه" required />
+        <button class="btn btn-primary" type="submit">عضویت</button>
+      </form>
+    </div>
+
+    <div class="footer-grid">
+      <div class="footer-brand">
+        <Logo variant="light" />
+        <p>
+          نیوورا بوتیک آنلاین مد و پوشاک ایرانی است؛ ما فصل‌به‌فصل کالکشن‌های محدود و باکیفیت
+          تولید می‌کنیم تا چیزی که می‌پوشید، برای سال‌ها همراه‌تان بماند.
+        </p>
+        <div class="footer-social">
+          <a href={site.instagram} target="_blank" rel="noopener" aria-label="اینستاگرام نیوورا"><Icon name="instagram" /></a>
+          <a href={site.telegram} target="_blank" rel="noopener" aria-label="تلگرام نیوورا"><Icon name="telegram" /></a>
+          <a href={site.whatsapp} target="_blank" rel="noopener" aria-label="واتساپ نیوورا"><Icon name="whatsapp" /></a>
+          <a href={site.aparats} target="_blank" rel="noopener" aria-label="آپارات نیوورا"><Icon name="aparat" /></a>
+        </div>
+      </div>
+
+      <div class="footer-col">
+        <h4>دسترسی سریع</h4>
+        <ul>
+          {footerQuickLinks.map((l) => <li><a href={u(l.href)}>{l.label}</a></li>)}
+          {categories.map((c) => <li><a href={u(`/category/${c.slug}/`)}>دسته {c.name}</a></li>)}
+        </ul>
+      </div>
+
+      <div class="footer-col">
+        <h4>راهنمای خرید</h4>
+        <ul>
+          {footerGuideLinks.map((l) => <li><a href={u(l.href)}>{l.label}</a></li>)}
+          <li><a href={u('/faq/')}>راهنمای سایز</a></li>
+        </ul>
+      </div>
+
+      <div class="footer-col">
+        <h4>ارتباط با ما</h4>
+        <ul class="footer-contact">
+          <li><Icon name="location" /> <span>{site.address}</span></li>
+          <li><Icon name="phone" /> <span>پشتیبانی: {site.phone}<br />موبایل: {site.mobile}</span></li>
+          <li><Icon name="mail" /> <span>{site.email}</span></li>
+          <li><Icon name="clock" /> <span>{site.hours}</span></li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="footer-bottom">
+      <span>© ۱۴۰۵ نیوورا — همه حقوق برای {site.name} محفوظ است.</span>
+      <div class="fb-links">
+        <a href={u('/terms/')}>قوانین</a>
+        <a href={u('/privacy/')}>حریم خصوصی</a>
+        <a href={u('/sitemap-index.xml')}>نقشه سایت</a>
+      </div>
+    </div>
+  </div>
+</footer>
+
+<button class="to-top" id="to-top" aria-label="برگشت به بالا">
+  <Icon name="arrow-up" />
+</button>
+
+<script>
+  import { toast } from '../lib/store';
+  const form = document.getElementById('newsletter-form') as HTMLFormElement | null;
+  form?.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const input = document.getElementById('newsletter-email') as HTMLInputElement;
+    const value = input.value.trim();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(value)) {
+      toast('لطفاً یک ایمیل معتبر وارد کنید', 'error');
+      input.classList.add('is-invalid');
+      return;
+    }
+    input.classList.remove('is-invalid');
+    input.value = '';
+    toast('عضویت شما در خبرنامه ثبت شد؛ منتظر پیشنهادهای ما باشید', 'success');
+  });
+</script>

@@ -1,0 +1,49 @@
+---
+import ProductCard from './ProductCard.astro';
+import SectionHead from './SectionHead.astro';
+import type { Product } from '../data/types';
+
+interface Props {
+  overline?: string;
+  title: string;
+  desc?: string;
+  linkLabel?: string;
+  linkHref?: string;
+  items: Product[];
+  id: string;
+}
+const { overline, title, desc, linkLabel, linkHref, items, id } = Astro.props;
+---
+
+<section class="section container">
+  <SectionHead overline={overline} title={title} desc={desc} linkLabel={linkLabel} linkHref={linkHref}>
+    <div class="carousel-nav" slot="nav">
+      <button data-carousel-prev data-target={id} aria-label="قبلی">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m10 6 6 6-6 6"/></svg>
+      </button>
+      <button data-carousel-next data-target={id} aria-label="بعدی">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m14 6-6 6 6 6"/></svg>
+      </button>
+    </div>
+  </SectionHead>
+  <div class="carousel-row" id={id}>
+    {items.map((p) => <ProductCard product={p} />)}
+  </div>
+</section>
+
+<script>
+  document.querySelectorAll<HTMLElement>('[data-carousel-prev], [data-carousel-next]').forEach((btn) => {
+    const row = document.getElementById(btn.dataset.target ?? '');
+    if (!row) return;
+    btn.addEventListener('click', () => {
+      const step = row.clientWidth * 0.8;
+      const dir = btn.hasAttribute('data-carousel-next') ? 1 : -1;
+      row.scrollBy({ left: dir * step, behavior: 'smooth' });
+    });
+    const update = () => {
+      (btn as HTMLButtonElement).disabled = btn.hasAttribute('data-carousel-prev') ? row.scrollLeft <= 4 : row.scrollLeft >= row.scrollWidth - row.clientWidth - 4;
+    };
+    update();
+    row.addEventListener('scroll', update, { passive: true });
+  });
+</script>

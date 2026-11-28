@@ -1,0 +1,36 @@
+---
+import Icon from './Icon.astro';
+import { u } from '../lib/urls';
+import { promoBanners, wideBanner } from '../data/banners';
+---
+
+<section class="section container">
+  <div class="banner-duo">
+    {promoBanners.map((b) => (
+      <div class={`promo-banner ${b.warm ? 'is-warm' : ''}`}>
+        <img src={u(b.image)} alt={b.title} loading="lazy" width="800" height="420" />
+        <div class="promo-copy">
+          <span class="p-kicker">{b.kicker}</span>
+          <h3>{b.title}</h3>
+          <span class="p-note">{b.note}</span>
+          <a class="btn btn-light-inverse btn-sm" href={u(b.href)}>{b.cta}</a>
+        </div>
+      </div>
+    ))}
+  </div>
+</section>
+
+<section class="section container">
+  <div class="promo-banner" style="min-height: 260px;">
+    <img src={u(wideBanner.image)} alt={wideBanner.title} loading="lazy" width="1200" height="520" />
+    <div class="promo-copy" style="max-width: 560px;">
+      <span class="p-kicker">{wideBanner.kicker}</span>
+      <h3 style="font-size: var(--fs-h2);">{wideBanner.title}</h3>
+      <span class="p-note">{wideBanner.sub}</span>
+      <a class="btn btn-light-inverse" href={u(wideBanner.href)}>
+        {wideBanner.cta}
+        <Icon name="arrow-left" />
+      </a>
+    </div>
+  </div>
+</section>

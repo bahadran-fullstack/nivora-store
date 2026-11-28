@@ -1,0 +1,42 @@
+---
+import Icon from './Icon.astro';
+import { u } from '../lib/urls';
+---
+
+<nav class="bottom-bar" aria-label="منوی پایین موبایل">
+  <ul>
+    <li>
+      <a href={u('/')} data-bb="home"><Icon name="home" /><span>خانه</span></a>
+    </li>
+    <li>
+      <a href={u('/category/')} data-bb="category"><Icon name="grid" /><span>دسته‌بندی</span></a>
+    </li>
+    <li>
+      <a href={u('/cart/')} data-bb="cart" class="bb-cart"><Icon name="cart" /><span>سبد خرید</span><span class="count-dot is-empty" data-bb-count>۰</span></a>
+    </li>
+    <li>
+      <a href={u('/profile/')} data-bb="account"><Icon name="user" /><span>حساب من</span></a>
+    </li>
+  </ul>
+</nav>
+
+<script>
+  import { getCartCount, EVT } from '../lib/store';
+  const path = window.location.pathname;
+  let key = 'home';
+  if (path.includes('/category') || path.includes('/shop') || path.includes('/special')) key = 'category';
+  else if (path.includes('/cart')) key = 'cart';
+  else if (path.includes('/profile') || path.includes('/login') || path.includes('/register') || path.includes('/wishlist')) key = 'account';
+  document.querySelector(`[data-bb="${key}"]`)?.classList.add('is-active');
+
+  const badge = document.querySelector('[data-bb-count]');
+  const fa = (n: number) => n.toLocaleString('fa-IR');
+  const render = () => {
+    if (badge) {
+      badge.textContent = fa(getCartCount());
+      badge.classList.toggle('is-empty', getCartCount() === 0);
+    }
+  };
+  render();
+  document.addEventListener(EVT.cart, render);
+</script>

@@ -1,0 +1,104 @@
+---
+import Base from '../layouts/Base.astro';
+import Breadcrumbs from '../components/Breadcrumbs.astro';
+import Icon from '../components/Icon.astro';
+import { u } from '../lib/urls';
+import { site } from '../data/site';
+---
+
+<Base title="تماس با ما | نیوورا" description="راه‌های ارتباط با پشتیبانی فروشگاه نیوورا: تلفن، ایمیل، شبکه‌های اجتماعی و آدرس." schema={[{
+  '@context': 'https://schema.org',
+  '@type': 'ContactPage',
+  name: 'تماس با نیوورا',
+}]} >
+  <div class="container">
+    <Breadcrumbs items={[{ label: 'تماس با ما' }]} />
+
+    <div class="page-hero">
+      <span class="ph-kicker">منتظر پیام شما هستیم</span>
+      <h1>تماس با نیوورا</h1>
+      <p>برای سؤال درباره محصول، وضعیت سفارش یا هر مورد دیگر، از هر راهی که راحت‌تر است با ما در تماس باشید.</p>
+    </div>
+
+    <div class="contact-grid section">
+      <div class="contact-info-card">
+        <h3>اطلاعات تماس</h3>
+        <div class="cic-item">
+          <Icon name="phone" />
+          <span><b>تلفن پشتیبانی</b>{site.phone}<br />موبایل: {site.mobile}</span>
+        </div>
+        <div class="cic-item">
+          <Icon name="mail" />
+          <span><b>ایمیل</b>{site.email}</span>
+        </div>
+        <div class="cic-item">
+          <Icon name="location" />
+          <span><b>آدرس دفتر مرکزی</b>{site.address}</span>
+        </div>
+        <div class="cic-item">
+          <Icon name="clock" />
+          <span><b>ساعات پاسخ‌گویی</b>{site.hours}</span>
+        </div>
+        <div class="footer-social" style="margin-top: 0;">
+          <a href={site.instagram} target="_blank" rel="noopener" aria-label="اینستاگرام"><Icon name="instagram" /></a>
+          <a href={site.telegram} target="_blank" rel="noopener" aria-label="تلگرام"><Icon name="telegram" /></a>
+          <a href={site.whatsapp} target="_blank" rel="noopener" aria-label="واتساپ"><Icon name="whatsapp" /></a>
+        </div>
+      </div>
+
+      <div class="panel-card">
+        <h2>فرم تماس</h2>
+        <form id="contact-form" novalidate>
+          <div class="form-grid form-grid-2">
+            <div class="field">
+              <label for="ct-name">نام و نام خانوادگی <span class="req">*</span></label>
+              <input class="input" id="ct-name" />
+              <span class="field-error" id="ct-name-err"></span>
+            </div>
+            <div class="field">
+              <label for="ct-phone">شماره تماس <span class="req">*</span></label>
+              <input class="input input-ltr" id="ct-phone" inputmode="tel" placeholder="09xxxxxxxxx" />
+              <span class="field-error" id="ct-phone-err"></span>
+            </div>
+            <div class="field" style="grid-column:1/-1;">
+              <label for="ct-subject">موضوع</label>
+              <select class="select" id="ct-subject">
+                <option>سؤال درباره یک محصول</option>
+                <option>پیگیری سفارش</option>
+                <option>درخواست بازگشت کالا</option>
+                <option>پیشنهاد و انتقاد</option>
+                <option>همکاری و عمده‌فروشی</option>
+              </select>
+            </div>
+            <div class="field" style="grid-column:1/-1;">
+              <label for="ct-msg">متن پیام <span class="req">*</span></label>
+              <textarea class="textarea" id="ct-msg" placeholder="پیام خود را بنویسید…"></textarea>
+              <span class="field-error" id="ct-msg-err"></span>
+            </div>
+          </div>
+          <button class="btn btn-primary btn-lg" style="margin-top: var(--sp-5);" type="submit">ارسال پیام</button>
+          <p class="input-hint" style="margin-top: var(--sp-3);">پیام شما مستقیماً برای تیم پشتیبانی ثبت می‌شود و در کمتر از ۲۴ ساعت پاسخ می‌گیرید.</p>
+        </form>
+      </div>
+    </div>
+  </div>
+</Base>
+
+<script>
+  import { toast } from '../lib/store';
+  import { toEnDigits, validatePhone } from '../lib/coupon-engine';
+  document.getElementById('contact-form')?.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const name = (document.getElementById('ct-name') as HTMLInputElement).value.trim();
+    const phone = toEnDigits((document.getElementById('ct-phone') as HTMLInputElement).value.trim());
+    const msg = (document.getElementById('ct-msg') as HTMLTextAreaElement).value.trim();
+    let ok = true;
+    (document.getElementById('ct-name-err') as HTMLElement).textContent = name.length < 3 ? 'نام خود را وارد کنید' : '';
+    (document.getElementById('ct-phone-err') as HTMLElement).textContent = !validatePhone(phone) ? 'شماره تماس معتبر وارد کنید' : '';
+    (document.getElementById('ct-msg-err') as HTMLElement).textContent = msg.length < 10 ? 'متن پیام باید حداقل ۱۰ نویسه باشد' : '';
+    ok = name.length >= 3 && validatePhone(phone) && msg.length >= 10;
+    if (!ok) return;
+    (e.target as HTMLFormElement).reset();
+    toast('پیام شما ارسال شد؛ به‌زودی پاسخ می‌گیرید');
+  });
+</script>

@@ -1,0 +1,55 @@
+---
+import Base from '../../layouts/Base.astro';
+import Breadcrumbs from '../../components/Breadcrumbs.astro';
+import FilterPanel from '../../components/FilterPanel.astro';
+import ListingLayout from '../../components/ListingLayout.astro';
+import { categories, getCategory } from '../../data/categories';
+import { productsByCategory } from '../../data/products';
+import { u } from '../../lib/urls';
+import type { Product } from '../../data/types';
+
+export function getStaticPaths() {
+  return categories.map((cat) => ({
+    params: { slug: cat.slug },
+    props: { category: cat },
+  }));
+}
+
+const { category } = Astro.props as { category: Category };
+const items: Product[] = [...productsByCategory(category.slug)].sort((a, b) => b.createdAt - a.createdAt);
+---
+
+<Base
+  title={`خرید ${category.name} | ${category.name} نیوورا`}
+  description={category.description}
+  schema={[
+    {
+      '@context': 'https://schema.org',
+      '@type': 'BreadcrumbList',
+      itemListElement: [
+        { '@type': 'ListItem', position: 1, name: 'خانه', item: u('/') },
+        { '@type': 'ListItem', position: 2, name: 'دسته‌بندی‌ها', item: u('/category/') },
+        { '@type': 'ListItem', position: 3, name: category.name },
+      ],
+    },
+  ]}
+>
+  <div class="container">
+    <Breadcrumbs items={[{ label: 'دسته‌بندی‌ها', href: '/category/' }, { label: category.name }]} />
+
+    <div class="page-hero">
+      <span class="ph-kicker">دسته‌بندی {category.name}</span>
+      <h1>کالکشن {category.name} نیوورا</h1>
+      <p>{category.description}</p>
+    </div>
+
+    <ListingLayout products={items}>
+      <FilterPanel slot="filters" products={items} mode="category" category={category} />
+    </ListingLayout>
+  </div>
+</Base>
+
+<script>
+  import { initShop } from '../../lib/shop-filter';
+  initShop({ mode: 'category', pageSize: 12 });
+</script>

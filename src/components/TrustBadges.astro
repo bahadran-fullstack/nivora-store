@@ -1,0 +1,18 @@
+---
+import Icon from './Icon.astro';
+import { trustItems } from '../data/site';
+---
+
+<section class="section container" aria-label="خدمات فروشگاه">
+  <div class="trust-strip">
+    {trustItems.map((item) => (
+      <div class="trust-item">
+        <span class="t-icon"><Icon name={item.icon} /></span>
+        <span>
+          <b>{item.title}</b>
+          <span>{item.desc}</span>
+        </span>
+      </div>
+    ))}
+  </div>
+</section>

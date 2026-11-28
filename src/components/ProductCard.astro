@@ -1,0 +1,177 @@
+---
+import Icon from './Icon.astro';
+import { u } from '../lib/urls';
+import { formatPrice, toFa, discountPercent } from '../lib/format';
+import { getCategoryName, brandColorMap } from '../data/categories';
+import { isNewProduct, bestSellers } from '../data/products';
+import type { Product } from '../data/types';
+
+interface Props {
+  product: Product;
+  /** Offer style (progress bar under card) */
+  offer?: boolean;
+}
+const { product: p, offer = false } = Astro.props;
+
+const categoryName = getCategoryName(p.categorySlug);
+const off = discountPercent(p.price, p.oldPrice);
+const isNew = isNewProduct(p);
+const isBest = bestSellers(6).some((b) => b.id === p.id);
+const lowStock = p.stock > 0 && p.stock <= 3;
+const payload = {
+  id: p.id,
+  slug: p.slug,
+  name: p.name,
+  image: p.images[0]?.src ?? '',
+  price: p.price,
+  oldPrice: p.oldPrice ?? null,
+  stock: p.stock,
+  colors: p.colors.map((c) => c.name),
+  sizes: p.sizes,
+  categoryName,
+};
+const out = p.stock === 0;
+---
+
+<article
+  class={`product-card ${offer ? 'offer-card' : ''}`}
+  data-card
+  data-sub={p.subcategorySlug}
+  data-cat={p.categorySlug}
+  data-created={p.createdAt}
+  data-views={p.views}
+  data-sold={p.sold}
+  data-payload={JSON.stringify(payload)}
+>
+  <div class="pc-media">
+    <div class="pc-badges">
+      {off > 0 && <span class="badge badge-sale">{toFa(off)}٪ تخفیف</span>}
+      {isNew && off <= 0 && <span class="badge badge-new">جدید</span>}
+      {isBest && <span class="badge badge-best">پرفروش</span>}
+    </div>
+    <button
+      class="pc-wish"
+      data-wish-btn
+      aria-label="افزودن به علاقه‌مندی‌ها"
+      aria-pressed="false"
+    >
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" class="wish-icon">
+        <path d="M12 20.5S3.5 15 3.5 9.2A4.8 4.8 0 0 1 12 6.4a4.8 4.8 0 0 1 8.5 2.8C20.5 15 12 20.5 12 20.5Z" />
+      </svg>
+    </button>
+    {lowStock && <span class="pc-stock-note">تنها {toFa(p.stock)} عدد در انبار</span>}
+    {out && <span class="pc-stock-note">ناموجود</span>}
+    <a href={u(`/product/${p.slug}/`)} aria-label={p.name}>
+      <img src={u(p.images[0]?.src ?? '')} alt={p.images[0]?.alt ?? p.name} loading="lazy" width="400" height="480" />
+      {p.images[1] && (
+        <img class="pc-img-alt" src={u(p.images[1].src)} alt={p.images[1].alt} loading="lazy" width="400" height="480" />
+      )}
+    </a>
+  </div>
+
+  <div class="pc-body">
+    <span class="pc-cat">{categoryName} · {p.brand}</span>
+    <h3 class="pc-title"><a href={u(`/product/${p.slug}/`)}>{p.name}</a></h3>
+    <span class="pc-rating">
+      <svg viewBox="0 0 24 24" fill="currentColor"><path d="m12 3 2.7 5.8 6.3.8-4.6 4.4 1.2 6.3-5.6-3.1-5.6 3.1 1.2-6.3L3 9.6l6.3-.8L12 3Z"/></svg>
+      {toFa(p.rating.toFixed(1))} <span>({toFa(p.reviewCount)} نظر)</span>
+    </span>
+
+    <div class="pc-footer">
+      <button
+        class={`pc-add ${out ? 'is-disabled' : ''}`}
+        data-add-btn
+        aria-label={out ? 'ناموجود' : 'افزودن به سبد خرید'}
+        {...(out ? { disabled: true } : {})}
+      >
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+          <path d="M12 5v14M5 12h14" />
+        </svg>
+      </button>
+      <div class="price-row">
+        {off > 0 && <span class="price-old"><span class="price-value">{formatPrice(p.oldPrice!)}</span></span>}
+        <span class="price">
+          <span class="price-value">{formatPrice(p.price)}</span>
+          <span class="price-unit">تومان</span>
+        </span>
+      </div>
+    </div>
+  </div>
+
+  {offer && (
+    <div class="offer-progress">
+      <div class="op-bar"><i style={`width:${Math.min(88, 45 + ((p.id * 7) % 40))}%`}></i></div>
+      <div class="op-label">{toFa(p.stock)} عدد باقی مانده</div>
+    </div>
+  )}
+</article>
+
+<script>
+  // One script per page (Astro hoists & dedupes) — wires all cards via delegation.
+  import { addToCart, toggleWishlist, isInWishlist, toast } from '../lib/store';
+  const BASE = JSON.parse(document.getElementById('nivora-base')?.textContent ?? '""');
+
+  document.querySelectorAll<HTMLElement>('[data-card]').forEach((card) => {
+    const payload = JSON.parse(card.dataset.payload ?? '{}');
+
+    // reflect initial wishlist state
+    const wishBtn = card.querySelector<HTMLElement>('[data-wish-btn]');
+    const syncWish = () => {
+      const active = isInWishlist(payload.id);
+      wishBtn?.classList.toggle('is-active', active);
+      wishBtn?.setAttribute('aria-pressed', String(active));
+    };
+    syncWish();
+    document.addEventListener('nivora:wishlist-changed', syncWish);
+
+    wishBtn?.addEventListener('click', () => {
+      const added = toggleWishlist({
+        productId: payload.id,
+        slug: payload.slug,
+        name: payload.name,
+        image: payload.image,
+        price: payload.price,
+        oldPrice: payload.oldPrice,
+        categoryName: payload.categoryName,
+        inStock: payload.stock > 0,
+      });
+      toast(added ? 'به علاقه‌مندی‌ها اضافه شد' : 'از علاقه‌مندی‌ها حذف شد', added ? 'success' : 'info');
+    });
+
+    const addBtn = card.querySelector<HTMLElement>('[data-add-btn]');
+    addBtn?.addEventListener('click', () => {
+      const needsSelection = payload.sizes.length > 1 || payload.colors.length > 1;
+      if (needsSelection) {
+        window.location.href = `${BASE}/product/${payload.slug}/`;
+        return;
+      }
+      if (payload.stock <= 0) return;
+      const res = addToCart({
+        productId: payload.id,
+        slug: payload.slug,
+        name: payload.name,
+        image: payload.image,
+        price: payload.price,
+        oldPrice: payload.oldPrice,
+        qty: 1,
+        maxQty: payload.stock,
+        color: payload.colors[0],
+        size: payload.sizes[0],
+      });
+      if (res.ok) {
+        addBtn.classList.add('is-added');
+        window.setTimeout(() => addBtn.classList.remove('is-added'), 900);
+        toast('محصول به سبد خرید اضافه شد');
+        const evt = new CustomEvent('nivora:open-mini-cart');
+        document.dispatchEvent(evt);
+      } else if (res.reason) {
+        toast(res.reason, 'error');
+      }
+    });
+  });
+
+  // open mini-cart when a card add succeeded
+  document.addEventListener('nivora:open-mini-cart', () => {
+    (document.getElementById('cart-open') as HTMLElement | null)?.click();
+  });
+</script>

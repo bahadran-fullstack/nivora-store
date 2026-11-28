@@ -1,0 +1,9 @@
+User-agent: *
+Allow: /
+Disallow: /cart/
+Disallow: /checkout/
+Disallow: /profile/
+Disallow: /login/
+Disallow: /register/
+
+Sitemap: https://rasoolbahadran-stack.github.io/nivora-store/sitemap-index.xml

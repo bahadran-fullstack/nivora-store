@@ -1,0 +1,38 @@
+---
+interface Props {
+  target: string; // ISO datetime
+  compact?: boolean;
+}
+const { target, compact = false } = Astro.props;
+---
+
+<div class={`countdown ${compact ? 'cd-compact' : ''}`} data-countdown data-target={target} aria-live="off">
+  <div class="cd-cell"><b data-cd-d>۰</b><span>روز</span></div>
+  <div class="cd-cell"><b data-cd-h>۰۰</b><span>ساعت</span></div>
+  <div class="cd-cell"><b data-cd-m>۰۰</b><span>دقیقه</span></div>
+  <div class="cd-cell"><b data-cd-s>۰۰</b><span>ثانیه</span></div>
+</div>
+
+<script>
+  document.querySelectorAll<HTMLElement>('[data-countdown]').forEach((el) => {
+    const target = new Date(el.dataset.target ?? '').getTime();
+    const fa = (n: number, pad = 2) => String(Math.max(0, n)).padStart(pad, '0').replace(/[0-9]/g, (d) => '۰۱۲۳۴۵۶۷۸۹'[Number(d)]);
+    const dEl = el.querySelector('[data-cd-d]') as HTMLElement;
+    const hEl = el.querySelector('[data-cd-h]') as HTMLElement;
+    const mEl = el.querySelector('[data-cd-m]') as HTMLElement;
+    const sEl = el.querySelector('[data-cd-s]') as HTMLElement;
+    const tick = () => {
+      const diff = target - Date.now();
+      if (diff <= 0) {
+        dEl.textContent = '۰'; hEl.textContent = '۰۰'; mEl.textContent = '۰۰'; sEl.textContent = '۰۰';
+        return;
+      }
+      dEl.textContent = fa(Math.floor(diff / 86400000), 2);
+      hEl.textContent = fa(Math.floor(diff / 3600000) % 24);
+      mEl.textContent = fa(Math.floor(diff / 60000) % 60);
+      sEl.textContent = fa(Math.floor(diff / 1000) % 60);
+      window.setTimeout(tick, 1000);
+    };
+    tick();
+  });
+</script>

@@ -1,0 +1,54 @@
+---
+/** Shared toolbar + grid + pagination skeleton for listing pages. */
+import Icon from './Icon.astro';
+import ProductCard from './ProductCard.astro';
+import type { Product } from '../data/types';
+
+interface Props {
+  products: Product[];
+  resultPrefix?: string;
+}
+const { products } = Astro.props;
+---
+
+<div class="shop-layout">
+  <slot name="filters" />
+
+  <div id="shop-grid-wrap">
+    <div class="shop-toolbar">
+      <div class="toolbar-left">
+        <button class="btn btn-light btn-sm filter-toggle" id="filter-toggle">
+          <Icon name="filter" /> فیلترها
+        </button>
+        <span class="result-count" id="result-count" aria-live="polite"><b>{products.length.toLocaleString('fa-IR')}</b> محصول یافت شد</span>
+      </div>
+      <div class="toolbar-right" style="display:flex; align-items:center; gap:8px;">
+        <span style="font-size:var(--fs-caption); color:var(--muted);">مرتب‌سازی بر اساس</span>
+        <select class="select sort-select" id="sort-select" aria-label="مرتب‌سازی بر اساس">
+          <option value="newest">جدیدترین</option>
+          <option value="most_viewed">پربازدیدترین</option>
+          <option value="most_purchased">پرفروش‌ترین</option>
+          <option value="cheapest">ارزان‌ترین</option>
+          <option value="most_expensive">گران‌ترین</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="active-filters" id="active-filters"></div>
+
+    <div class="product-grid" id="shop-grid">
+      {products.map((p) => <ProductCard product={p} />)}
+    </div>
+
+    <div id="shop-empty" style="display:none;">
+      <div class="empty-state">
+        <span class="es-icon"><Icon name="search" /></span>
+        <h3>محصولی با این فیلترها پیدا نشد</h3>
+        <p>فیلترها را تغییر دهید یا همه فیلترها را حذف کنید تا دوباره محصولات را ببینید.</p>
+        <button class="btn btn-primary" onclick="document.getElementById('filters-clear-all').click()">حذف همه فیلترها</button>
+      </div>
+    </div>
+
+    <nav class="pagination" id="shop-pagination" aria-label="صفحه‌بندی محصولات"></nav>
+  </div>
+</div>
