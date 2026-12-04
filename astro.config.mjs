@@ -1,9 +1,9 @@
 import { defineConfig } from 'astro/config';
 import sitemap from '@astrojs/sitemap';
 
-// GitHub Pages project site: https://rasoolbahadran-stack.github.io/nivora-store/
+// GitHub Pages project site: https://bahadran-fullstack.github.io/nivora-store/
 export default defineConfig({
-  site: 'https://rasoolbahadran-stack.github.io',
+  site: 'https://bahadran-fullstack.github.io',
   base: '/nivora-store',
   trailingSlash: 'ignore',
   compressHTML: true,
