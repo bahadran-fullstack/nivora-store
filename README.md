@@ -63,7 +63,7 @@ npm run preview
 
 ## 📦 Deploy (GitHub Pages)
 
-The repo ships with `.github/workflows/deploy.yml`. Enable **Settings → Pages → Source: GitHub Actions**; pushes to `main` build and deploy automatically. The site is served at `https://<user>.github.io/nivora-store/` (base path is already configured in `astro.config.mjs`).
+The repo ships with `.github/workflows/deploy.yml`. Enable **Settings → Pages → Source: GitHub Actions**; pushes to `main` build and deploy automatically. The site is served at `https://bahadran-fullstack.github.io/nivora-store/` (base path is already configured in `astro.config.mjs`).
 
 ## 🎟 Demo coupon codes
 
